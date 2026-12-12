@@ -242,3 +242,23 @@ Compare draw calls, triangles and draw time alongside FPS. The draw timer
 measures CPU time around the rendering call. A display capped at 60 Hz can
 mask a large reduction in work. Use separate output filenames for each run,
 alternate build order, and check for page errors and similar distances walked.
+
+## Reproducing simultaneous activity
+
+Use Node 24 after `npm ci`. Each run starts its own loopback-only Brickell server
+with guest players. Compare the same room at rest and with every player firing.
+
+```sh
+node scripts/crowd-bench.mjs 12 quiet
+node scripts/crowd-bench.mjs 12 active
+```
+
+The script warms up for 45 snapshots and measures 180. It reports the mean and
+95th percentile for each metric. Compare `rounds` to check that the loads match.
+`roundMs` measures simulation time for those effects in the sampled tick, and
+`terrainSamples` counts exact height queries. `cpuMs` covers the entire server
+between publishes. `snapshotBytes` is the full JSON size. With at least three
+players, `wireBytes` measures the compressed snapshot payload per client,
+excluding WebSocket framing and diagnostics. Check `dropped` and `skipped` on the
+observing client. This test measures server work and traffic. Use Chrome to
+measure rendering and check for reconnects.

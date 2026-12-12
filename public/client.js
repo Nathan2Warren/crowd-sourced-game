@@ -1,6 +1,6 @@
 import {sidearmSlot,sidearmCar,hasMountedTool} from './car-sidearm.js';
 import {activeCast,fishingDetail,fishingLabel,fishingSpot} from './pier-fishing.js';
-import {equipmentKeys,meleeItems,nextEquipment} from './arcade-melee.js';
+import {equipmentKeys,meleeItems,equipmentSelection} from './arcade-melee.js';
 import {nearDog,carriedDog} from './dog-walkers.js';
 import {footStickPace} from './foot-stick.js';
 import {diveScorecard} from './dive-scorecard.js';
@@ -157,6 +157,15 @@ let lastPointer = null, pressedAim = null, releaseSwimTrigger=false;
 let lookPaused=false;
 const locked=()=>document.pointerLockElement===canvas;
 let manualHolster=false,holsterSeq=0;
+let previousWeapon;
+function selectEquipment(action,draw=true){
+  const choice=equipmentSelection(weapon,previousWeapon,action);
+  if(!choice)return;
+  weapon=choice.current;
+  previousWeapon=choice.previous;
+  if(draw && manualHolster && canHandleGear())setHolster(false);
+  if(camera.sighted)showSight(!meleeItems[weapon]);
+}
 const canHandleGear = () => self && !atTable() && !self.liftTravel && !atYachtHelm() && !frozenPhase(world?.match?.phase) && world?.match?.phase!=='setup' && !self.dive && !playingHoops() && !self.ride && vitals.clubSince==null && !vitals.dead && !vitals.fall && !self.climb && !self.swimming && !vitals.swimming && !self.parachute && !isPilot() && !isDriving() && !gunnerRole() && !inVolleyball();
 const canAim=()=>!activeCast(vitals.fishing) && !manualHolster && canHandleGear();
 function setHolster(value){
@@ -351,7 +360,6 @@ const touch=createTouchControls(canvas,{
   action(code){
     if(code==='aim'){if(canAim() && !meleeItems[weapon])showSight(!camera.sighted);return;}
     if(code==='run'){touchSprint=!touchSprint;return;}
-    if(code==='tool')code='KeyQ';
     if(code==='KeyT'){startMarinaSprint();return;}
     pressAction(code);
   },
@@ -633,7 +641,7 @@ function pressAction(code){
   if (code === 'KeyR' && isPilot()) queuedMissile=true;
   if (code === 'KeyR' && !isPilot() && world?.mission?.stage === 'complete') queuedReplay = true;
   if(code==='Digit0'){if(canHandleGear())setHolster(!manualHolster);return;}
-  if(code==='KeyQ' && canHandleGear())code='Digit'+nextEquipment(weapon);
+  if(code==='KeyQ' || code==='tool'){if(canHandleGear())selectEquipment(code);return;}
   const seatedKind=seatVehicle(world,id);
   if (!jetPilot() && (!unarmedRoad() || seatedKind) && !myBoat()?.boatModel && equipmentKeys.includes(code)) {
     const number=Number(code.at(-1));
@@ -641,7 +649,7 @@ function pressAction(code){
     if(atYachtHelm() || gunnerRole()==='superyacht')return;
     if(kind) {
       if(number<=2 && !vitals.dead){queuedSeat=number;queuedSeatKind=kind;}
-    } else if(!self?.swimming && !vitals.swimming && !self?.ride){weapon=number;if(manualHolster && canHandleGear())setHolster(false);if(camera.sighted)showSight(!meleeItems[number]);}
+    } else if(!self?.swimming && !vitals.swimming && !self?.ride)selectEquipment(number);
   }
 }
 window.addEventListener('keyup', e => {held.delete(e.code);if(e.code==='Tab')scoreboard.hidden=true;});
@@ -776,7 +784,7 @@ function connect() {
     if(m.type==='wallet'){
       market.receive(m);
       if(m.message?.startsWith('Estate safe'))showBankReceipt(m.message);
-      if(m.equipped===2 && !self?.swimming && !vitals.swimming){weapon=2;if(camera.sighted)showSight(true);}
+      if(m.equipped===2 && !self?.swimming && !vitals.swimming)selectEquipment(m.equipped,false);
       if(m.message?.startsWith('Picked up patrol sidearm'))showBankReceipt(m.message);
       if(m.message?.startsWith('Bank payout')){
         showBankReceipt(m.message+(vitals.wanted?.stars?' Patrol in pursuit.':''));
@@ -795,6 +803,7 @@ function connect() {
       if(previousScoreKey)socket.send(JSON.stringify({type:'resumeScore',key:previousScoreKey}));
       previousScoreKey=m.scoreKey;
       try{sessionStorage.setItem(scoreStorage,m.scoreKey);}catch{}
+      previousWeapon=undefined;
       id = m.id; self = m.state; facing = m.state.yaw;
       if(CITY && !mode && resortArrivals.has(arrival))camera.yaw=facing;
       damageEdges.reset();scene.resetSurfaceMarks();

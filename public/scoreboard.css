@@ -1,0 +1,71 @@
+#match-scoreboard {
+  --side:#83e1d3;
+  position:fixed; z-index:30; top:50%; left:50%; transform:translate(-50%,-50%);
+  width:min(860px,95vw); max-height:90dvh; overflow:auto; pointer-events:none;
+  background:linear-gradient(120deg,#14222def,#0e171ff5 67%); color:#f2f6fa;
+  border:1px solid #bedcf33b; border-radius:6px; box-shadow:0 18px 80px #05101c80;
+  font:500 14px/1.2 system-ui,sans-serif; font-variant-numeric:tabular-nums;
+  backdrop-filter:blur(12px); scrollbar-width:thin;
+}
+#match-scoreboard header,.board-keys,.side-heading,.identity {display:flex; align-items:center}
+#match-scoreboard header {gap:18px; padding:18px 24px}
+#match-scoreboard h2 {margin-top:3px;font-size:26px;letter-spacing:.03em}
+.board-mark {display:flex;align-items:end;gap:3px;transform:skew(-14deg)}
+.board-mark i {width:7px;height:16px;background:var(--side)}
+.board-mark i:nth-child(2) {height:26px}
+.board-mark i:last-child {height:36px}
+#match-scoreboard [data-map-name],.board-status strong,.side-heading strong,#match-scoreboard thead,.identity small {
+  font-size:11px; text-transform:uppercase; font-weight:750; letter-spacing:.1em;
+}
+#match-scoreboard [data-map-name],.board-status span,.side-heading span,.board-keys {color:#b5c3d2}
+.board-status {display:grid;gap:6px;text-align:right;margin-left:auto;font-size:13px}
+.board-status strong {color:var(--side)}
+.side-heading {gap:14px; padding:10px 24px; background:linear-gradient(90deg,color-mix(in srgb,var(--side) 20%,transparent),transparent);border-left:4px solid var(--side)}
+.side-heading strong,.side-heading b {font-size:16px;color:var(--side)}
+.side-heading span {font-size:12px}
+.side-heading b {margin-left:auto;letter-spacing:.02em}
+.score-progress {height:3px;background:linear-gradient(90deg,var(--side) var(--progress),#ffffff1a var(--progress))}
+.empty-side {text-align:center;font-size:13px;color:#b5c3d2;padding:8px 0}
+#match-scoreboard table {width:100%;border-collapse:collapse;table-layout:fixed}
+#match-scoreboard tr {height:34px;text-align:right}
+#match-scoreboard thead {color:#a8b7c6}
+#match-scoreboard :is(th,td) {width:10%;padding:0 10px}
+#match-scoreboard tr > :first-child {width:7%;text-align:center;color:#b5c3d2}
+#match-scoreboard tr > :nth-child(2) {width:auto;text-align:left}
+#match-scoreboard tr > :nth-child(3) {width:16%}
+#match-scoreboard tr > :last-child {width:13%;padding-right:24px}
+#match-scoreboard tbody tr {border-top:1px solid #ffffff0d}
+#match-scoreboard tbody tr:nth-child(odd) {background:#ffffff06}
+#match-scoreboard tbody tr.self {background:color-mix(in srgb,var(--side) 16%,transparent);box-shadow:inset 4px 0 var(--side)}
+#match-scoreboard .identity {gap:10px}
+#match-scoreboard .nickname {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.identity small {font-size:9px;background:var(--side);color:#10222c;padding:3px 5px;border-radius:2px}
+#match-scoreboard td i {display:inline-block;width:48%;height:4px;margin:0 0 3px 8px;background:linear-gradient(90deg,var(--side) var(--health),#ffffff21 var(--health))}
+#match-scoreboard .down .nickname {color:#a6b2c0}
+#match-scoreboard .negative,#match-scoreboard .down td:nth-child(3) {color:#ff9b91}
+#match-scoreboard .positive {color:#8aeab8}
+.board-keys {gap:20px;padding:13px 24px;border-top:1px solid #ffffff21;font-size:12px}
+.board-keys strong {margin-left:auto;font-weight:550}
+.board-keys kbd {color:white;font-size:11px}
+@media(max-height:820px) {
+  #match-scoreboard tr {height:clamp(22px,3.35vh,28px)}
+  #match-scoreboard header,.side-heading,.board-keys {padding-block:8px}
+  #match-scoreboard h2 {font-size:21px}
+}
+@media(max-width:680px) {
+  #match-scoreboard {font-size:12px}
+  #match-scoreboard header,.side-heading,.board-keys {padding:10px 12px;gap:8px}
+  .board-mark,#match-scoreboard td i {display:none}
+  #match-scoreboard :is(th,td) {padding:0 3px}
+  #match-scoreboard tr > :last-child {padding-right:10px}
+  #match-scoreboard tr > :nth-child(3) {width:9%}
+  #match-scoreboard thead {font-size:9px;letter-spacing:0}
+  .side-heading strong,.side-heading b {font-size:13px}
+  .board-keys {font-size:11px;flex-wrap:wrap}
+}
+@media(max-width:460px) {
+  #match-scoreboard tr > :nth-child(6),.side-heading span {display:none}
+  #match-scoreboard tr > :nth-child(5) {width:14%}
+  #match-scoreboard h2 {font-size:17px}
+  #match-scoreboard .identity {gap:4px}
+}

@@ -29,6 +29,7 @@ import {fishSpecies} from './reef-fish.js';
 import {createTouchControls,touchLayout,touchUseLabel} from './touch-controls.js';
 import {inSkatePark} from './skate-park.js';
 import {basketballCourt,basketballTeams,hoopHeading,onBasketballCourt} from './basketball-layout.js';
+import {matchScoreboard} from './scoreboard.js';
 import {basketballHud} from './basketball-hud.js';
 import {nearbySpeaker,conversations} from './brickell-conversations.js';
 import {conversationView} from './conversation-view.js';
@@ -134,9 +135,17 @@ const camera = { yaw: 0, pitch: -0.15, distance: 5.6 };
 let lastGlass=0;
 let roverView = null, roadImpact=null;
 const held = new Set();
-const scoreboard=byId('player-scoreboard');
+const scoreboard=byId('match-scoreboard'), overview=byId('player-scoreboard');
+const showStandings=matchScoreboard(scoreboard, CITY ? 'Brickell · Miami' : 'Rural Outpost');
 let scorePlayers=[];
-function renderScoreboard(){
+function renderScoreboard(state=world){
+  overview.hidden=true;
+  showStandings(scorePlayers,id,{
+    match:state?.match, survival:state?.survival, racing, best:sprintBoard[0]?.time,
+  });
+}
+function renderOverview(){
+  overview.hidden=false;
   const ordered=[...scorePlayers].sort((a,b)=>(b.score?.kills??0)-(a.score?.kills??0) ||
     (a.score?.deaths??0)-(b.score?.deaths??0) || a.id-b.id);
   byId('scoreboard-count').textContent=ordered.length+' player'+(ordered.length===1?'':'s');
@@ -311,7 +320,7 @@ if(lagDiagnostics){
 let diagnosticPingAt=0;
 const diagnosticPose=p=>p?{x:p.x,y:p.y,z:p.z}:null;
 let accumulator = 0, lastTime = performance.now(), nextHud = 0;
-const controls = new Set(['KeyP','KeyU','KeyX','KeyI','KeyK','KeyL','KeyV','KeyH','KeyB','KeyG','KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyR','KeyJ',...equipmentKeys,'Digit0','KeyQ','KeyF','KeyE','KeyC','KeyZ']);
+const controls = new Set(['KeyO','KeyP','KeyU','KeyX','KeyI','KeyK','KeyL','KeyV','KeyH','KeyB','KeyG','KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyR','KeyJ',...equipmentKeys,'Digit0','KeyQ','KeyF','KeyE','KeyC','KeyZ']);
 
 function notice(message = '') {
   byId('notice').textContent = message;
@@ -373,6 +382,7 @@ function clearInput() {
 }
 function stopLook() { lastPointer = null; edgeYaw = 0; edgePitch = 0; }
 function releaseLook(){
+  scoreboard.hidden=overview.hidden=true;
   lookPaused=true;
   canvas.classList.add('look-paused');
   if(locked())document.exitPointerLock();
@@ -436,6 +446,7 @@ window.addEventListener('keydown', e => {
     if(!e.repeat && ['Escape','KeyE','KeyI'].includes(e.code)){e.preventDefault();market.close();}
     return;
   }
+  if((e.code==='Tab' || e.code==='KeyO') && e.target!==canvas && e.target!==document.body)return;
   if(talk.current){
     if(e.repeat)return;
     if(['Escape','KeyE'].includes(e.code)){e.preventDefault();talk.close();}
@@ -522,6 +533,10 @@ function castSpear(){
   socket.send(JSON.stringify({type:'spearfish',seq:++spearSequence,aimYaw:aim.yaw,aimPitch:aim.pitch}));
 }
 function pressAction(code){
+  if(code==='KeyO'){
+    if(scoreboard.hidden)renderOverview();
+    return;
+  }
   if(code==='KeyF' && self?.swimming){castSpear();return;}
 
   if(code==='KeyP'){
@@ -644,7 +659,15 @@ function pressAction(code){
     } else if(!self?.swimming && !vitals.swimming && !self?.ride){weapon=number;if(manualHolster && canHandleGear())setHolster(false);if(camera.sighted)showSight(!meleeItems[number]);}
   }
 }
-window.addEventListener('keyup', e => {held.delete(e.code);if(e.code==='Tab')scoreboard.hidden=true;});
+window.addEventListener('keyup', e => {
+  held.delete(e.code);
+  if(e.code==='Tab' && !scoreboard.hidden){
+    scoreboard.scrollTop=0;
+    scoreboard.hidden=true;
+    if(held.has('KeyO'))renderOverview();
+  }
+  if(e.code==='KeyO'){overview.scrollTop=0;overview.hidden=true;}
+});
 // A visible embedded document can receive pointer events before it has keyboard focus.
 window.addEventListener('blur', () => { windowBlurred = true; pauseControls(); });
 window.addEventListener('focus', () => { windowBlurred = false; });
@@ -730,6 +753,10 @@ canvas.addEventListener('pointermove', e => {
 });
 canvas.addEventListener('wheel', e => {
   e.preventDefault();
+  if(!scoreboard.hidden || !overview.hidden){
+    (scoreboard.hidden ? overview : scoreboard).scrollTop+=e.deltaY;
+    return;
+  }
   camera.distance = clamp(camera.distance + e.deltaY * 0.006, 2.6, 8.5);
 }, { passive: false });
 
@@ -811,7 +838,8 @@ function connect() {
       const authoritative = m.players.find(p => p.id === id);
       if (!authoritative) return;
       scorePlayers=m.players;
-      if(!scoreboard.hidden)renderScoreboard();
+      if(!scoreboard.hidden)renderScoreboard(m.world);
+      else if(!overview.hidden)renderOverview();
       pending = pending.filter(cmd => cmd.seq > authoritative.ack);
       if(zombies && m.world.survival?.phase==='finished' && world.survival?.phase!=='finished'){
         if(document.pointerLockElement===canvas)document.exitPointerLock();
@@ -903,7 +931,7 @@ function connect() {
   }
   socket.onclose = () => {
     lagDiagnostics?.event('disconnect');
-    scoreboard.hidden=true;scorePlayers=[];
+    scoreboard.hidden=overview.hidden=true;scorePlayers=[];
     casino.close();elevator.close();byId('elevator-status').hidden=true;bankDialog.close();vaultDialog.close();byId('bank-event').hidden=true;market.reset();bankSeq=bankReceiptUntil=0;byId('bank-receipt').hidden=true;
     talk.close();
     damageEdges.reset();

@@ -224,28 +224,46 @@ export function createGameAudio(button,slider,level,caption) {
   controls();
   slider.oninput=()=>{settings.volume=Number(slider.value)/100;save();};
   document.addEventListener('visibilitychange',controls);
-  function unlock(event) {
-    if(!event.isTrusted || event.metaKey || event.altKey || event.ctrlKey) return;
-    const Audio=window.AudioContext || window.webkitAudioContext;
-    if(!Audio)return;
-    if(!context) {
-      context=new Audio();master=context.createGain();
-      master.gain.value=settings.muted ? 0 : settings.volume;
-      limiter=context.createDynamicsCompressor();
-      limiter.threshold.value=-12;limiter.ratio.value=5;
-      limiter.connect(master);master.connect(context.destination);
-      // Two shared reverbs: a hard room for interiors and facade or valley
-      // echoes outdoors. Each voice sends to them by its own distance.
+  // Prepare only the silent graph while the page is idle. Leave the master
+  // disconnected and keep the live context and sample bank unset until input.
+  const Audio=window.AudioContext || window.webkitAudioContext;
+  let prepared;
+  function prepare(idle){
+    const ctx=new Audio();
+    try{
+      if(idle && ctx.state==='running')ctx.suspend().catch(()=>{});
+      const compressor=ctx.createDynamicsCompressor();
+      compressor.threshold.value=-12;compressor.ratio.value=5;
+      // Two shared reverbs for hard rooms and outdoor echoes.
       const bus=impulse=>{
-        const input=context.createGain(),verb=context.createConvolver();
-        verb.normalize=false;verb.buffer=impulse;input.connect(verb);verb.connect(limiter);
+        const input=ctx.createGain(),verb=ctx.createConvolver();
+        verb.normalize=false;verb.buffer=impulse;input.connect(verb);verb.connect(compressor);
         return input;
       };
-      roomBus=bus(roomImpulse(context));outdoorBus=bus(outdoorImpulse(context,CITY));
+      return {ctx,compressor,room:bus(roomImpulse(ctx)),outdoor:bus(outdoorImpulse(ctx,CITY))};
+    }catch(error){
+      ctx.close().catch(()=>{});
+      throw error;
+    }
+  }
+  if(Audio)window.requestIdleCallback?.(()=>{
+    if(context || document.hidden || settings.muted || !settings.volume)return;
+    try{prepared=prepare(true);}catch{/* Some browsers require a gesture even for setup. */}
+  });
+  function unlock(event) {
+    if(!event.isTrusted || event.metaKey || event.altKey || event.ctrlKey || !Audio)return;
+    if(!context) {
+      const graph=prepared??prepare(false);
+      context=graph.ctx;limiter=graph.compressor;roomBus=graph.room;outdoorBus=graph.outdoor;
+      master=context.createGain();
+      master.gain.value=settings.muted || document.hidden ? 0 : settings.volume;
+      limiter.connect(master);master.connect(context.destination);
       bank=createSoundBank(context);
       for(const category of ['weapons','impacts','footsteps'])void bank.load(category);
     }
-    if(context.state!=='running')context.resume().catch(()=>{});
+    // Queue resume even if a suspend from idle preparation is still pending.
+    if(prepared || context.state!=='running')context.resume().catch(()=>{});
+    prepared=null;
     if(!recordingsStarted)window.speechSynthesis?.getVoices();
     void loadRecordings();
   }

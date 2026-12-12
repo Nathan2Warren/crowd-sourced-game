@@ -1,4 +1,4 @@
-import {Skeleton, SkinnedMesh, Sphere, Vector3} from 'three';
+import {Matrix4, Skeleton, SkinnedMesh, Sphere, Vector3} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {CITY} from './world.js';
 
@@ -14,7 +14,7 @@ export async function loadCharacterScan(loader,url) {
   return meshes;
 }
 
-export function fitCharacterScan(rig,meshes,name,receiveShadow=false) {
+export function fitCharacterScan(rig,meshes,name,receiveShadow=false,soleLift=0) {
   const byName={body:rig.body,spine:rig.spine,upper:rig.upper,head:rig.head};
   for(const limb of rig.limbs){
     const side=limb.side<0?'Left':'Right';
@@ -23,7 +23,17 @@ export function fitCharacterScan(rig,meshes,name,receiveShadow=false) {
   const skeletons=new Map();
   for(const template of meshes){
     const source=template.skeleton;
-    if(!skeletons.has(source))skeletons.set(source,new Skeleton(source.bones.map(bone=>byName[bone.name]),source.boneInverses));
+    if(!skeletons.has(source)){
+      // The planted ankle sits lower than in the scans. Lift the shoe intact
+      // and shorten the shin toward the knee, leaving the posing rig alone.
+      const inverses=soleLift ? source.boneInverses.map((bind,i)=>{
+        const name=source.bones[i].name;
+        if(name.endsWith('ankle'))return new Matrix4().makeTranslation(0,soleLift,0).multiply(bind);
+        if(name.endsWith('knee'))return new Matrix4().makeScale(1,1-soleLift/.50,1).multiply(bind);
+        return bind;
+      }) : source.boneInverses;
+      skeletons.set(source,new Skeleton(source.bones.map(bone=>byName[bone.name]),inverses));
+    }
     const skin=new SkinnedMesh(template.geometry,template.material);
     skin.name=name;skin.receiveShadow=receiveShadow;
     skin.bind(skeletons.get(source),template.bindMatrix);
@@ -56,6 +66,26 @@ export function usePlayerScan(state, available=templates) {
   return available.has(kind) ? kind : null;
 }
 export function fitPlayerScan(rig,kind) {
-  fitCharacterScan(rig,templates.get(kind),kind+' player skin');
+  // Pink's exported hands still point out in a T-pose. They're weighted to
+  // the forearms, so rotate the vertices around each wrist once on the shared
+  // geometry and blend through the wrist seam. No extra joints are needed.
+  if(kind==='pink')for(const {geometry,skeleton} of templates.get(kind)){
+    if(geometry.userData.wristsFitted)continue;
+    const {position,normal,skinIndex}=geometry.attributes;
+    for(let i=0;i<position.count;i++){
+      const bone=skeleton.bones[skinIndex.getX(i)].name;
+      if(!bone.endsWith('forearm'))continue;
+      const side=bone==='Leftforearm' ? -1 : 1;
+      const x=side*position.getX(i)-.203,y=position.getY(i)-.977;
+      const blend=Math.min(1,.5+(x-y)/.07);
+      if(blend<=0)continue;
+      position.setXY(i,side*(.203+x+(y-x)*blend),.977+y-(x+y)*blend);
+      const nx=side*normal.getX(i),ny=normal.getY(i);
+      normal.setXY(i,side*(nx+(ny-nx)*blend),ny-(nx+ny)*blend);
+    }
+    geometry.userData.wristsFitted=true;
+  }
+  const soleLift=kind==='pink' ? .054 : kind==='mike' ? .049 : 0;
+  fitCharacterScan(rig,templates.get(kind),kind+' player skin',false,soleLift);
   rig.scanned = kind;
 }

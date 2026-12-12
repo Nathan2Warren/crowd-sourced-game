@@ -33,7 +33,10 @@ export function useNathan(state, available=!!template) {
 
 export function fitNathan(rig) {
   const model = cloneSkeleton(template);
-  model.scale.setScalar(.01); // Source FBX skeleton and geometry use centimeters.
+  // Nathan's centimeter rig has longer legs. Fit the soles to the street
+  // while keeping the crown at the same height (1.85 m in the bind pose).
+  model.scale.setScalar(.01*.92);
+  model.position.y=1.85*(1-.92);
   model.rotation.y = Math.PI; // The source faces +Z; game characters face -Z.
   rig.body.add(model);
   rig.root.updateMatrixWorld(true);

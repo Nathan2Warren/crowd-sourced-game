@@ -354,17 +354,29 @@ const diagnosing=()=>{for(const p of players.values())if(p.diagnostics)return tr
 function publish() {
   const measured=diagnosing(),started=measured?performance.now():0;
   if (!players.size) return;
-  const view=worldView();
-  const message = JSON.stringify({ type: 'snapshot', simTick:ticks, players: [...players.values()].map(playerState), world: CITY?compactAmbientView(view):view });
-  let packed;
+  const recipients=[];
+  let capable=0;
   for (const player of players.values()) {
-    const {ws,packedSnapshots}=player;
+    const {ws}=player;
     if (ws.readyState !== WebSocket.OPEN || ws.bufferedAmount >= 64 * 1024) {
       if(measured)player.skippedSnapshots=(player.skippedSnapshots??0)+1;
       continue;
     }
+    recipients.push(player);
+    if(player.snapshotEncoding)capable++;
+  }
+  if (!recipients.length && !measured) return;
+  const view=worldView();
+  const message = JSON.stringify({ type: 'snapshot', simTick:ticks, players: [...players.values()].map(playerState), world: CITY?compactAmbientView(view):view });
+  // City snapshots exceed the WebSocket compression window. Once several
+  // browsers opt in, compress the same complete frame just once for the room.
+  // Keep native decompression for small rooms and the smaller outpost frames.
+  const share=CITY && capable>=3;
+  let packed;
+  for (const player of recipients) {
+    const {ws,snapshotEncoding}=player;
     if(player.diagnostics)ws.send(JSON.stringify({type:'diagnostics',...lagTelemetry.sample(player,ticks,performance.now())}));
-    if (packedSnapshots) {
+    if (snapshotEncoding==='deflate' || (share && snapshotEncoding==='shared-deflate')) {
       packed ??= deflateSync(message, {level: 1});
       ws.send(packed, {compress: false});
     } else ws.send(message);
@@ -464,8 +476,8 @@ function acceptInput(player, data, binary) {
     if(typeof input.enabled==='boolean')world.wanted?.set(player,input.enabled);
     return;
   }
-  if (input?.type === 'snapshotEncoding' && input.encoding === 'deflate') {
-    player.packedSnapshots = true;
+  if (input?.type === 'snapshotEncoding' && (input.encoding === 'deflate' || input.encoding === 'shared-deflate')) {
+    player.snapshotEncoding = input.encoding;
     return;
   }
   if(input?.type==='marinaSprint' && marina){
@@ -573,7 +585,7 @@ function updateRoom() {
       if(p.id===saved.player.id){
         collectStats(p);
         saved.player.ack=saved.player.lastSeq=p.lastSeq;
-        saved.player.packedSnapshots=p.packedSnapshots;
+        saved.player.snapshotEncoding=p.snapshotEncoding;
         saved.player.alive=p.alive;
         saved.player.statsLedger=p.statsLedger;
         if(saved.player.statsLedger){saved.player.statsLedger.lastKills=saved.player.score.kills; saved.player.statsLedger.lastDeaths=saved.player.score.deaths;}
@@ -590,7 +602,7 @@ function updateRoom() {
     if(p.statsLedger){p.statsLedger.lastKills=0;p.statsLedger.lastDeaths=0;}
     players.set(p.id,{id:p.id,ws:p.ws,team:p.team,slot:p.slot,scoreKey:p.scoreKey,character:p.character,
       accountId:p.accountId,username:p.username,statsLedger:p.statsLedger,
-      alive:p.alive,packedSnapshots:p.packedSnapshots,lastSeq:p.lastSeq,ack:p.lastSeq,inputs:[],
+      alive:p.alive,snapshotEncoding:p.snapshotEncoding,lastSeq:p.lastSeq,ack:p.lastSeq,inputs:[],
       state:teamSpawn(p.team,p.slot),life:newLife(ticks),score:{kills:0,deaths:0,team:p.team},
       yaw:0,moving:false,sprint:false,weapon:4,fireReady:0});
     match.updateRoster(players);

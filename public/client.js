@@ -745,8 +745,11 @@ function connect() {
   let incoming = Promise.resolve();
   connection.onopen = () => {
     if(lagDiagnostics){lagDiagnostics.event('connect');connection.send(JSON.stringify({type:'diagnostics',enabled:true}));}
-    if (canUnpack && !connection.extensions.includes('permessage-deflate')) {
-      connection.send(JSON.stringify({type:'snapshotEncoding', encoding:'deflate'}));
+    const native=connection.extensions.includes('permessage-deflate');
+    if (canUnpack && (CITY || !native)) {
+      // The server can switch between text and shared frames as peers come
+      // and go. Both stay in the same ordered queue below.
+      connection.send(JSON.stringify({type:'snapshotEncoding', encoding:native?'shared-deflate':'deflate'}));
     }
   };
   // WebSocket delivers binary frames as Blobs. Keep snapshot order across

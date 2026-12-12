@@ -8,6 +8,7 @@ Source conversion: Taz33m/FlyFireFighter, public/actors/occupant.glb
 https://github.com/Taz33m/FlyFireFighter/blob/e440c9f384cb97f30b1d7196dceb504aeb0a0dbd/public/actors/occupant.provenance.json
 Goy Theft Auto modifications: removed animation clips, fitted the scanned mesh to the
 existing player skeleton and repacked the skin weights. Original color texture retained.
+The game adjusts the shoe fit and recolors the jacket at runtime.
 
 Pink Girl by samsikua
 https://sketchfab.com/3d-models/pink-girl-8580d3949b374493b6f34416f315efca
@@ -16,6 +17,7 @@ https://creativecommons.org/licenses/by/4.0/
 Goy Theft Auto modifications: fitted all seven skinned meshes to the existing player
 skeleton, repacked skin weights, scaled to player height, and converted the
 source specular/glossiness material to a glTF metallic/roughness material.
+The game batches the meshes, adjusts wrists and shoe fit, and tints hair and clothing.
 
 Nathan Animated 003 - Walking 3D Man by Renderpeople
 https://sketchfab.com/3d-models/nathan-animated-003-walking-3d-man-143a2b1ea5eb4385ae90a73657aca3bc
@@ -24,7 +26,8 @@ https://creativecommons.org/licenses/by/4.0/
 
 Goy Theft Auto adaptation: the original skinned mesh and texture are kept; the game
 drives its skeleton from the existing player pose system. The supplied walking
-animation remains in the source GLB but is not used at runtime.
+animation remains in the source GLB but is not used at runtime. The game adjusts
+the fit and applies a Brickell shirt design at runtime.
 
 Army Man by Darksider Crood
 https://sketchfab.com/3d-models/army-man-01600c5a02ce4b13a7e2f02bfa70ef6a
@@ -32,6 +35,7 @@ Creative Commons Attribution 4.0 International
 https://creativecommons.org/licenses/by/4.0/
 Goy Theft Auto adaptation: the source mesh and textures were fitted to the existing
 character skeleton so military island guards can patrol and react to damage.
+The fitted meshes are combined at load time.
 
 Coconut Palm by vinish.dev
 https://vinish.dev/free-3d-models/jungle

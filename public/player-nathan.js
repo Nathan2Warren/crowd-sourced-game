@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {styleCharacter} from './character-style.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 
@@ -22,7 +23,11 @@ export function preloadNathan() {
   pending = new GLTFLoader().loadAsync('./nathan-animated-003.glb').then(({scene}) => {
     if (!scene.getObjectByProperty('isSkinnedMesh', true)) throw new Error('Missing Nathan skin');
     template = scene;
-    scene.traverse(node => { if (node.isSkinnedMesh) node.geometry.userData.sharedFieldKit = true; });
+    scene.traverse(node => {
+      if (!node.isSkinnedMesh) return;
+      node.geometry.userData.sharedFieldKit = true;
+      styleCharacter(node.material, 'nathan');
+    });
   }).catch(error => console.warn('Nathan unavailable; showing field kit.', error));
 }
 

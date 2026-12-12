@@ -1,4 +1,5 @@
 import {Matrix4, Skeleton, SkinnedMesh, Sphere, Vector3} from 'three';
+import {styleCharacter} from './character-style.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {CITY} from './world.js';
@@ -69,6 +70,7 @@ export function preloadPlayerScan() {
         models.push(node);
       }});
       if (!models.length) throw new Error('Missing player skin');
+      styleCharacter(models[0].material,kind);
       templates.set(kind,batchScanParts(models));
     }).catch(error => console.warn(kind+' player skin unavailable; showing field kit.', error)));
   }

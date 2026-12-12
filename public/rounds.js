@@ -20,6 +20,7 @@ import {glassQuads,windowContact} from './vehicle-glass-layout.js';
 import {harborSigns,beachSigns,signalPost,trailMarkers} from './scenery-layout.js';
 import {lanternSigns} from './lantern-point.js';
 import { avenues, streets, parapetTop } from './brickell-map.js';
+import {aboveOpenGround} from './outdoor-bounds.js';
 import { CITY, MAP, BREAKABLES, podiumTop, groundHeight, terrainHeight } from './world.js';
 // World metres per second, shared by the server and client.
 const carbineSpeed = 112;
@@ -39,10 +40,14 @@ function slab(o,d,lo,hi,span){
   span[0]=Math.max(span[0],Math.min(a,b));span[1]=Math.min(span[1],Math.max(a,b));
   return span[0]<=span[1];
 }
-function box(a,d,c,w,h,l,yaw=0){
+function box(a,d,c,w,h,l,yaw=0,base=c.y){
+  // Reject distant scenery before allocating the slab interval or rotating.
+  // The sum of the half extents encloses every horizontal orientation.
+  if(Math.abs(a.x-c.x)>Math.abs(d.x)+(w+l)*.5+1e-8 ||
+     Math.abs(a.z-c.z)>Math.abs(d.z)+(w+l)*.5+1e-8)return Infinity;
   const cs=Math.cos(yaw),sn=Math.sin(yaw),x=a.x-c.x,z=a.z-c.z,span=[0,1];
   return slab(x*cs+z*sn,d.x*cs+d.z*sn,-w/2,w/2,span) &&
-    slab(a.y-c.y,d.y,0,h,span) && slab(-x*sn+z*cs,-d.x*sn+d.z*cs,-l/2,l/2,span)?span[0]:Infinity;
+    slab(a.y-base,d.y,0,h,span) && slab(-x*sn+z*cs,-d.x*sn+d.z*cs,-l/2,l/2,span)?span[0]:Infinity;
 }
 export function tankRoundContact(tank,from,delta){
   return tank && !tank.wrecked ? box(from,delta,tank,2*tankHull.halfWidth,tankHull.height,2*tankHull.halfLength,tank.yaw) : Infinity;
@@ -295,7 +300,12 @@ export function segmentContact(world,round,d,actors,previous,actorIntersection){
       if(!world.doors?.brokenPanes?.[p.paneId])accept(box(round,d,p,p.w,p.h,p.d),{id:p.paneId,x:p.x,z:p.z,bottom:p.y,top:p.y+p.h},'glass');
     }else accept(box(round,d,p,p.w,p.h,p.d),p.fireSite || p.woodId ? p : null,'scenery');
   }
+  let clearTerrain=CITY && aboveOpenGround(round,d,world.doors);
   for(const b of roundCandidates(MAP.buildings,round,d,boxExtent)){
+    // Pad the swept bounds even for nearly parallel paths that slab treats
+    // as stationary. Building floors and collapsed lots need exact heights.
+    if(clearTerrain && Math.abs(round.x+d.x/2-b.x)<=(b.w+Math.abs(d.x))/2+1e-8 &&
+       Math.abs(round.z+d.z/2-b.z)<=(b.d+Math.abs(d.z))/2+1e-8)clearTerrain=false;
     const height=b.eave+b.rise;
     const base={x:b.x,y:b.base-2,z:b.z},span=[0,1];
     if(!slab(round.x-base.x,d.x,-b.w/2,b.w/2,span)||!slab(round.z-base.z,d.z,-b.d/2,b.d/2,span))continue;
@@ -351,7 +361,7 @@ export function segmentContact(world,round,d,actors,previous,actorIntersection){
       accept(box(round,d,heli,1.85,2.15,3.38,heli.yaw),heli,kind);
   }
   for(const b of world.boats??[]) {
-    if(!b.wrecked && b.id!==round.source)accept(box(round,d,{...b,y:b.y-.5},2.08,1.55,5.30,b.yaw),b,b.id);
+    if(!b.wrecked && b.id!==round.source)accept(box(round,d,b,2.08,1.55,5.30,b.yaw,b.y-.5),b,b.id);
   }
   for(const dog of world.dogs??[]){
     if(!dog.hp || dog.mode==='removed' || dog.carrier===round.shooter)continue;
@@ -399,18 +409,20 @@ export function segmentContact(world,round,d,actors,previous,actorIntersection){
     const contact=marineContact(world,round,end);
     if(contact)accept(contact.t,contact.target,contact.kind);
   }
-  const above=f=>{
-    if(measured)measured.terrainSamples++;
-    const x=round.x+f*d.x,y=round.y+f*d.y,z=round.z+f*d.z;
-    return y-Math.max(waterStop,groundHeight(x,z,y,world.doors),CITY ? parapetTop(x,z,0,y,world.doors) : -Infinity);
-  };
-  const steps=Math.max(1,Math.ceil(Math.hypot(d.x,d.z)/.12));
-  for(let i=0;i<=steps;i++){
-    const u=i/steps;if(u-1/steps>=t)break;
-    if(above(u)>0)continue;
-    let lo=Math.max(0,(i-1)/steps),hi=u;
-    for(let k=0;k<6;k++){const m=(lo+hi)/2;if(above(m)>0)lo=m;else hi=m;}
-    accept(hi,null,'scenery');break;
+  if(!clearTerrain){
+    const above=f=>{
+      if(measured)measured.terrainSamples++;
+      const x=round.x+f*d.x,y=round.y+f*d.y,z=round.z+f*d.z;
+      return y-Math.max(waterStop,groundHeight(x,z,y,world.doors),CITY ? parapetTop(x,z,0,y,world.doors) : -Infinity);
+    };
+    const steps=Math.max(1,Math.ceil(Math.hypot(d.x,d.z)/.12));
+    for(let i=0;i<=steps;i++){
+      const u=i/steps;if(u-1/steps>=t)break;
+      if(above(u)>0)continue;
+      let lo=Math.max(0,(i-1)/steps),hi=u;
+      for(let k=0;k<6;k++){const m=(lo+hi)/2;if(above(m)>0)lo=m;else hi=m;}
+      accept(hi,null,'scenery');break;
+    }
   }
   if(measured)measured.ms+=performance.now()-started;
   return {t,target,hitKind,headshot,hitPart,visualT,wheel};

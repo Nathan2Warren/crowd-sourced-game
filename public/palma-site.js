@@ -2,6 +2,7 @@ import {supercarLayout} from './supercar-layout.js';
 import {carrierDeckTop} from './eisenhower-carrier-layout.js';
 
 // The set-out uses the game's Y-up coordinates. Every dimension is in metres.
+export const resortBounds={west:-91,east:-9,north:23,south:99};
 export const fanHall=[[-88.5,32],[-74,32],[-74,35.5],[-69,35.5],[-69,52],[-74,52],[-74,62],[-88.5,62]];
 export const arcade=[[-73,70],[-48,70],[-48,76],[-35,76],[-35,95],[-73,95]];
 export const supper=[[-28,66.5],[-9,66.5],[-9,77.25],[-28,77.25]];
@@ -101,7 +102,7 @@ export function onDrive(x,z){
   });
 }
 export function resortGround(x,z){
-  if(x< -91 || x> -9 || z<23 || z>99)return;
+  if(x<resortBounds.west || x>resortBounds.east || z<resortBounds.north || z>resortBounds.south)return;
   if(x<=-88.5 && z>=49.5 && z<=64.8)return 1.8-clamp((z-51.2)/12);
   if(fanDecks.some(r=>inside(r,x,z)) || (x>=-69 && x<=-65.9 && z>=39.8 && z<=48.2))return 1.8;
   if(x>=-64 && x<=-49.35 && z>=97.25)return .8-.48*clamp((x+64)/5.76)*clamp((-49.35-x)/1.5);

@@ -343,7 +343,7 @@ export function spawn(index = 0) {
 }
 
 const PLAYER_RADIUS = 0.32;
-const GROUND_ACCELERATION = 48; // m/s²
+const GROUND_ACCELERATION = 44; // m/s²
 const GROUND_BRAKING = 57;
 const GROUND_COUNTER_BRAKING = 75;
 const GRAVITY = 19;

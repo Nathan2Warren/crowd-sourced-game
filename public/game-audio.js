@@ -388,16 +388,16 @@ export function createGameAudio(button,slider,level,caption) {
   }
   function events(world,listener,yaw,shots,light='day') {
     environmentWorld=world;
-    const bank=world.bank;
-    if(bank){
+    const bankState=world.bank;
+    if(bankState){
       const near=Math.hypot(listener.x-bankDesk.x,listener.y-bankDesk.y,listener.z-bankDesk.z)<30;
-      if(bank.serial!==bankSerial){
-        bankSerial=bank.serial;
-        pendingBankClip=bank.phase==='alarm' && near && audible();
+      if(bankState.serial!==bankSerial){
+        bankSerial=bankState.serial;
+        pendingBankClip=bankState.phase==='alarm' && near && audible();
       }
-      if(bank.phase!=='alarm' || !near || !audible())pendingBankClip=false;
+      if(bankState.phase!=='alarm' || !near || !audible())pendingBankClip=false;
       if(near && audible())loadMusic('bank-robbery','bank-robbery.mp3');
-      if(pendingBankClip && buffers.has('bank-robbery') && burst('bank-robbery',bankDesk,listener,yaw,1,bank.serial)){
+      if(pendingBankClip && buffers.has('bank-robbery') && burst('bank-robbery',bankDesk,listener,yaw,1,bankState.serial)){
         bankVoiceUntil=context.currentTime+buffers.get('bank-robbery').duration;
         pendingBankClip=false;
       }
@@ -464,11 +464,11 @@ export function createGameAudio(button,slider,level,caption) {
       venueMusic('beach-dj',beachDJ,beachRange<32,.72*Math.max(0,1-beachRange/32),listener,yaw);
       motor('lucero',party,!!party && buffers.has('lucero'),1,.55*(1-partyRange/36),listener,yaw,'yacht-party-music');
       venueMusic('club-speakers',clubSpeaker,inEarshot,.56,listener,yaw);
-      const vault=world.bank?.vault;
+      const vault=bankState?.vault;
       if(vault?.phase==='open' && (lastVaultPhase==='fuse' || (lastVaultPhase && lastVaultPhase!=='open' && vault.method==='charge')))
         burst('explosion',vaultDoorCenter,listener,yaw,1.1,0);
       lastVaultPhase=vault?.phase;
-      const bankAlarm=world.bank?.phase==='alarm' || world.bank?.phase==='handoff' || vaultAlarmed(vault);
+      const bankAlarm=bankState?.phase==='alarm' || bankState?.phase==='handoff' || vaultAlarmed(vault);
       const nearBank=bankAlarm && Math.hypot(listener.x-bankDesk.x,listener.y-bankDesk.y,listener.z-bankDesk.z)<45;
       motor('branch-alarm',bankDesk,nearBank,1,context.currentTime<bankVoiceUntil?.24:.84,listener,yaw);
       const local=new Set();

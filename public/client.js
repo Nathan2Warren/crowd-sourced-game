@@ -113,7 +113,9 @@ const selector=byId('map-choice');
 const arrival=new URLSearchParams(location.search).get('arrival');
 const chosen=new URLSearchParams(location.search).get('mode');
 const zombies=CITY && chosen===zombieMode;
-const threats=zombies && setupThreats(pauseControls,canvas);
+const threats=zombies && setupThreats(pauseControls,()=>{
+  stopLook();lookPaused=false;canvas.classList.remove('look-paused');canvas.focus({preventScroll:true});
+});
 const racing=CITY && chosen===marinaMode;
 const mode=CITY && Object.hasOwn(modes,chosen) ? chosen : null;
 const modeGroup=document.createElement('optgroup');

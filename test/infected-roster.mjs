@@ -9,7 +9,7 @@ const {damageActor,rivalView}=await import('../public/rivals.js');
 const {stepBurningActors}=await import('../public/expedition.js');
 
 function arena(strain,d) {
-  const run=zombieSurvival(), world={hp:{},survival:run.state};
+  const run=zombieSurvival(), world={hp:{},doors:{},survival:run.state};
   const p={id:1,inputs:[],lastSeq:0}, players=new Map([[1,p]]), npcs=[];
   run.start(players,0);
   run.advance(players,npcs,90,world);

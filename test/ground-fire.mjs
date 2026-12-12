@@ -81,6 +81,30 @@ if(!process.env.GROUND_FIRE_TEST){
     if(CITY)assert(!cast(weapon,90,-90).world.doors.groundFires,'no fires underwater');
   }
   assert(!cast(5,0,15,.8).world.doors.groundFires,'a miss leaves no patch');
+  {
+    const {world,players}=cast(5),[f]=world.doors.groundFires;
+    const walker=actor('walker',f.x,f.z),rider=actor('rider',f.x,f.z);
+    const car=fireEngine(1,{x:f.x,z:f.z+4});
+    car.driver=4;
+    world.traffic=[car,{npcDriver:rider.id}];
+    const step=t=>stepBurningActors(world,players,[walker,rider],t);
+    step(1);
+    assert.equal(walker.life.hp,92);
+    assert.equal(rider.life.hp,100,'a seated resident stays protected');
+    for(let t=2;t<=20;t++){
+      driveWater(world,car,{aimYaw:0,aimPitch:-.43,fire:true},t);
+      step(t);
+    }
+    assert(!walker.life.burn,'the same stream that causes a splash puts out a character');
+    assert.equal(walker.life.hp,92);
+  }
+  if(CITY){
+    const {shadeSpots}=await import('../public/beach-layout.js');
+    const {x,z}=shadeSpots[0],doors={};
+    lightGround(doors,{x,y:groundHeight(x,z+1),z:z+1},{shooter:1,team:1},0,true);
+    assert.equal(doors.fires['parasol-0'].stage,'burning','a ground fire ignites nearby wood');
+    assert.equal(doors.fires['parasol-0'].team,1);
+  }
   const {world:{doors}}=cast(5);
   const f=doors.groundFires[0];
   lightGround(doors,f,{shooter:1},10,true);

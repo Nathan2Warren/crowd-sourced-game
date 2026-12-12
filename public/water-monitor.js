@@ -1,4 +1,4 @@
-import {CITY} from './world.js';
+import {CITY,stanceBodyHeight} from './world.js';
 export const engineBay=CITY?{x:20,z:18}:{x:-5,z:21};
 export const waterRange=34,monitorHeight=2.67;
 
@@ -22,4 +22,11 @@ export function jetPassage(car,end,x,z){
   if(t<begin || t>1.001 || begin>=1)return;
   const at=jetPoint(car,end,Math.min(1,(t-begin)/(1-begin)));
   return {side:Math.hypot(x-at.x,z-at.z),height:at.y};
+}
+
+// Use the same contact for the visible splash and putting out a burn.
+export function jetContact(car,state){
+  if(!car.water)return;
+  const p=jetPassage(car,car.water,state.x,state.z);
+  if(p && p.side<=.43 && p.height>=state.y+.06 && p.height<=state.y+stanceBodyHeight(state.stance)+.06)return p;
 }

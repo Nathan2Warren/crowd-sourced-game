@@ -9,6 +9,7 @@ import {burnableContact,hitFireSite,igniteArea} from './district-fire.js';
 import {igniteStack,stepBurningStacks} from './burning-stacks.js';
 import {lightGround,expireGroundFires,fireContact} from './ground-fire.js';
 import {seatVehicle} from './seat-selection.js';
+import {jetContact} from './water-monitor.js';
 import {tankMuzzle} from './tank-layout.js';
 import {parkedTank,damageTank} from './tank.js';
 import {breachTower} from './tower-damage.js';
@@ -674,12 +675,13 @@ export function stepBurningActors(world,players,npcs,tick){
       if(f.shooter===actor.id)continue;
       const source=fireContact(world,f,actor.state);
       if(!source)continue;
-      if(seatVehicle(world,actor.id) || drivenRoad(world,actor.id))break;
+      if(seatVehicle(world,actor.id) || drivenRoad(world,actor.id) || world.traffic?.some(v=>v.npcDriver===actor.id))break;
       if(igniteActor(world,actor,source,tick,players))break;
     }
     const life=actor.life,burn=life.burn;
     if(!burn)return;
-    if(!life.hp || actor.state.swimming || tick>=burn.until || tick<life.immuneUntil){
+    if(!life.hp || actor.state.swimming || tick>=burn.until || tick<life.immuneUntil ||
+        world.traffic?.some(car=>car.water && jetContact(car,actor.state))){
       delete life.burn;
       return;
     }

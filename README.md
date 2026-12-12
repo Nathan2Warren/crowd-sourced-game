@@ -46,6 +46,12 @@ An asset pays once per round, including vehicles that respawn. The roster, damag
 
 Mode definitions, team sizes and the dollar goal live in `public/island-rules.js`. The menu and room router read the same mode registry. The server owns the lifecycle and scoring handlers in `island-match.js`. Run `node test/island-match.mjs` for rule tests and `node test/island-lobby.mjs` for a self-contained multiplayer lobby test.
 
+## Browser build
+
+Use Node 24, `npm ci` and `npm start` for local development. The browser loads the source modules directly, so edits only need a refresh.
+
+Docker bundles the game and Three.js into one browser module at build time. To try the same build locally, run `npm run build:client` and then `NODE_ENV=production npm start`. Rebuild after editing the source when using this mode. The generated `public/play.js` stays out of Git.
+
 ## Regression checks
 
 Run `npm ci` and `npm test` with Node 24. Every top-level `test/*.mjs` file runs in isolation, including the tests that start a loopback game for multiple players. Add a regression in that directory when fixing a bug.

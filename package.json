@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
+    "build:client": "esbuild public/client.js --bundle --minify --format=esm --outfile=public/play.js",
     "test": "node --test --test-concurrency=4 --test-timeout=180000 \"test/*.mjs\""
   },
   "dependencies": {
@@ -12,5 +13,8 @@
     "pg": "^8.23.1",
     "three": "0.180.0",
     "ws": "^8.18.3"
+  },
+  "devDependencies": {
+    "esbuild-wasm": "0.28.2"
   }
 }

@@ -70,7 +70,7 @@ import {stepPartyEvacuation} from './public/party-evacuation.js';
 import {partyFleet,crewBoat,interactBoat,stepBoat,helmFeet} from './public/patrol-boats.js';
 import {selectSeat} from './public/seat-selection.js';
 import { fork } from 'node:child_process';
-import { createReadStream } from 'node:fs';
+import { createReadStream, existsSync } from 'node:fs';
 import { stat, readdir, readFile } from 'node:fs/promises';
 import {harborTrade,newWallet,walletView} from './harbor-trade.js';
 import { createHash, randomInt, randomUUID } from 'node:crypto';
@@ -94,6 +94,8 @@ import { advanceFall, startFall } from './public/falls.js';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const publicDir = join(root, 'public');
+// Docker builds one browser module. Keep source checkouts live on every edit.
+const bundledClient = process.env.NODE_ENV === 'production' && existsSync(join(publicDir, 'play.js'));
 // A reconnect can span a local Docker rebuild. Fingerprint the client and its
 // assets once so an existing tab can recognize a different scene.
 async function clientBuild(){
@@ -260,6 +262,7 @@ async function serve(request, response) {
     }
     return;
   }
+  if (pathname === '/play.js' && !bundledClient) pathname = '/client.js';
   const vendorFiles = ['/vendor/three.module.js', '/vendor/three.core.js'];
   let file;
   if (vendorFiles.includes(pathname)) {

@@ -379,7 +379,8 @@ export function fire(world, player, input, tick, players, npcs, at=player.state)
   player.fireReady=tick+spec.cooldown;
   const from={x:at.x,y:at.y+stanceMuzzleHeight(at),z:at.z};
   if(player.weapon===6){
-    throwCapsule(world,nextShotId++,player,from,input,tick);
+    const capsule=throwCapsule(world,nextShotId++,player,from,input,tick);
+    if(capsule)tagShot(world,capsule,player);
     return;
   }
   if(player.weapon===5){
@@ -388,15 +389,10 @@ export function fire(world, player, input, tick, players, npcs, at=player.state)
     const actors=targets(world,player.id,players,npcs);
     const hit=segmentContact(world,{...from,shooter:player.id},d,actors,new Map(),actorIntersection);
     const t=Math.min(1,hit.t),to={x:from.x+d.x*t,y:from.y+d.y*t,z:from.z+d.z*t};
+    const source={shooter:player.id,team:player.team};
+    tagShot(world,source,player);
     if(hit.hitKind==='player' || hit.hitKind==='npc'){
-      const actor=hit.target;
-      if(!actor.state.swimming && tick>=actor.life.immuneUntil && !(player.team && player.team===actor.team)){
-        const burn=actor.life.burn??={next:tick};
-        burn.until=tick+90;
-        burn.shooter=player.id;
-        tagShot(world,burn,player);
-        alertWalkersDogs(world,actor.id,player.id,players,tick);
-      }
+      igniteActor(world,hit.target,source,tick,players);
     }else if(Number.isFinite(hit.t)){
       hitFireSite(world.doors,burnableContact(hit,to),to,tick,true,player.team);
     }
@@ -641,6 +637,21 @@ function traceBomb(world,actors,bomb){
   return hit;
 }
 
+// Retain the tagged source, since a player ID can be reused before the last
+// damage tick. Refresh the existing timer without advancing its next hit.
+function igniteActor(world,actor,source,tick,players){
+  const {life}=actor;
+  if(!life.hp || actor.state.swimming || tick<life.immuneUntil || actor.id===source.shooter ||
+      (source.team && source.team===actor.team))return false;
+  if(actor.officer && (actor.targetId!==source.shooter || !world.wanted?.owner(source)))return false;
+  const burn=life.burn??={next:tick};
+  if(burn.source!==source && players.get(source.shooter)?.score===scoreAtLaunch.get(source))
+    alertWalkersDogs(world,actor.id,source.shooter,players,tick);
+  burn.source=source;
+  burn.until=tick+90;
+  return true;
+}
+
 // Keep the damage clock on the server so extra hits refresh the duration
 // without stacking timers, and everyone observes the same health and flames.
 export function stepBurningActors(world,players,npcs,tick){
@@ -654,9 +665,9 @@ export function stepBurningActors(world,players,npcs,tick){
     if(tick<burn.next)return;
     burn.next=tick+15;
     if(damageActor(actor,8,tick)){
-      const score=scoreAtLaunch.get(burn);
-      if(score)score.kills++;
-      world.wanted?.record(world.wanted.owner(burn),actor.officer?'officer':'defeat',tick);
+      const score=scoreAtLaunch.get(burn.source);
+      if(score && score!==actor.score)score.kills++;
+      world.wanted?.record(world.wanted.owner(burn.source),actor.officer?'officer':'defeat',tick);
       delete life.burn;
     }
   }
@@ -670,12 +681,13 @@ export function advanceThrowables(world,players,npcs,tick){
   for(let i=live.length-1;i>=0;i--){
     const s=live[i],dt=1/30;
     const delta={x:s.vx*dt,y:(s.vy-8*dt)*dt,z:s.vz*dt};
-    const hit=segmentContact(world,s,delta,targets(world,s.shooter,players,npcs),new Map(),actorIntersection);
+    const hit=segmentContact(world,s,delta,targets(world,s.shooter,players,npcs,null,s),new Map(),actorIntersection);
     const ratio=Math.min(hit.t,1);
     s.x+=delta.x*ratio;s.y+=delta.y*ratio;s.z+=delta.z*ratio;s.vy-=16*dt;
     if(Number.isFinite(hit.t)){
       const at={x:s.x,y:s.y,z:s.z};
-      hitFireSite(world.doors,burnableContact(hit,at),at,tick,true,s.team);
+      if(hit.hitKind==='player' || hit.hitKind==='npc')igniteActor(world,hit.target,s,tick,players);
+      else hitFireSite(world.doors,burnableContact(hit,at),at,tick,true,s.team);
       world.shots.push({id:nextShotId++,weapon:'molotov',shooter:s.shooter,from:at,to:at,tick,water:at.y<=MAP.waterY+.03});
     }else if(tick-s.born<110)continue;
     live.splice(i,1);

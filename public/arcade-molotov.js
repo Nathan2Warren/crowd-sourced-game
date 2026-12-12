@@ -9,4 +9,5 @@ export function throwCapsule(world,id,player,from,input,tick){
   list.push({id,shooter:player.id,team:player.team,...from,
     vx:Math.sin(input.aimYaw)*flat,vy:4+13*Math.sin(input.aimPitch),vz:-Math.cos(input.aimYaw)*flat,
     born:tick});
+  return list.at(-1);
 }

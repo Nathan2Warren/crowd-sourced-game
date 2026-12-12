@@ -45,6 +45,7 @@ import {launcherSpec,lockLabel} from './handheld-launcher.js';
 import {frozenPhase,modes,teamColors} from './island-rules.js';
 import {zombieMode} from './zombie-arena.js';
 import {survivalHud} from './zombie-hud.js';
+import {setupThreats} from './survival-threats.js';
 import {drawMatchMap,updateMatchHud} from './island-hud.js';
 import {church,churchPath,churchLot} from './ridge-church.js';
 import {casaRoomAt} from './casa-luma.js';
@@ -112,6 +113,7 @@ const selector=byId('map-choice');
 const arrival=new URLSearchParams(location.search).get('arrival');
 const chosen=new URLSearchParams(location.search).get('mode');
 const zombies=CITY && chosen===zombieMode;
+const threats=zombies && setupThreats(pauseControls,canvas);
 const racing=CITY && chosen===marinaMode;
 const mode=CITY && Object.hasOwn(modes,chosen) ? chosen : null;
 const modeGroup=document.createElement('optgroup');
@@ -913,6 +915,7 @@ function connect() {
     byId('marina-card').hidden=true;byId('touch-race-tally').hidden=true;hoopsHud.hide();showVolleyScore(null);
     byId('match-card').hidden=true;
     byId('zombie-card').hidden=true;
+    if(zombies)threats.clear();
     byId('flight-cursor').hidden=true;
     wantedHud();id = null; self = null; world = null; pending = []; samples = [];
     byId('presence').parentElement.classList.remove('online');
@@ -1698,6 +1701,7 @@ function frame(time) {
       if(world.survival)survivalHud(world.survival,remotes.length+1);
       else if(world.match)updateMatchHud(world.match,vitals.team,local);
       else updateSupplyHud(world,local,id,touch.active);
+      if(zombies)threats.update(world.survival,world.npcs,local);
       if(navigate){
         route=navigate(local.x,local.z,isDriving()?local.yaw:view.yaw);
         byId('nav-cue').textContent=route.cue+(route.cue==='Arrived' || !route.meters?'':' · '+route.meters+' m');

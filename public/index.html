@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#28382e">
   <title>Goy Theft Auto</title>
   <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/survival-threats.css">
   <link rel="stylesheet" href="/style.css">
   <script type="importmap">{"imports":{"three":"/vendor/three.module.js","three/addons/loaders/GLTFLoader.js":"/vendor/loaders/GLTFLoader.js","three/addons/utils/SkeletonUtils.js":"/vendor/utils/SkeletonUtils.js"}}</script>
   <link rel="stylesheet" href="./dive-scorecard.css">
@@ -62,7 +63,18 @@
     <strong>Zombie Survival</strong><div id="zombie-status" role="status"></div>
     <div id="zombie-tally"></div>
     <button id="zombie-start" type="button" aria-keyshortcuts="Enter">Start run</button>
+    <button id="infected-guide-open" type="button" aria-haspopup="dialog">Field guide</button>
   </aside>
+  <div id="infected-alert" role="status" hidden><span></span></div>
+  <dialog id="infected-guide" aria-labelledby="infected-guide-title">
+    <form method="dialog">
+      <h2 id="infected-guide-title">Infected field guide</h2>
+      <button type="submit" autofocus>Close</button>
+    </form>
+    <div data-roster>
+      <p>Wave 1 starts with six ordinary infected. New types join from wave 2. A Brute leads every fifth wave.</p>
+    </div>
+  </dialog>
   <aside id="match-card" aria-label="Island match scoreboard" hidden>
     <strong id="mode-title"></strong><small id="mode-target"></small>
     <div class="team-bill"><span>Brickell <small id="brickell-players"></small></span><b id="brickell-bill"></b></div>

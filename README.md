@@ -30,6 +30,8 @@ Hikers and trail rivals have 100 HP, forestry rovers have 250 HP, and helicopter
 
 ## Zombie Survival
 
+Open **Field guide** in the lobby or after a run to see the infected lineup and their abilities. The first wave has six ordinary infected. Specialists and uncommon infected join from wave two. Watch for ground warnings, brief grapples and the Brute’s stomp. Holds expire on their own even in solo play.
+
 Select **Zombie Survival · Co-op** in the map menu or share `/?map=brickell&mode=zombies`. Move, jump and shoot from the Harbor Key starting block into the rest of Brickell. The horde follows the squad. Press **Enter** or tap the start button to begin a run, solo or with friends. All players share one score. Each infected is worth 100 points times the wave number. Kills less than three seconds apart chain a combo that raises each kill's points by half, up to triple. Every fifth wave is led by a Brute: larger, slower, six times tougher, twice as hard-hitting, and worth ten kills. Clearing a wave pays 250 points times the wave, doubled when the whole squad is still standing. The squad's best score is kept until the server restarts. Clearing a wave brings fallen teammates back and sends a larger, stronger horde. When the last survivor falls, the final score stays up until someone selects **Play again**.
 
 ## Brickell team modes

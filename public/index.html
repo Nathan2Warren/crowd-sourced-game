@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#28382e">
+  <link rel="stylesheet" href="/survival-shop.css">
   <title>Goy Theft Auto</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/style.css">
@@ -62,6 +63,7 @@
     <strong>Zombie Survival</strong><div id="zombie-status" role="status"></div>
     <div id="zombie-tally"></div>
     <div id="survival-tools" hidden>
+      <button id="shop-open" type="button" aria-haspopup="dialog" aria-keyshortcuts="I"><kbd>I</kbd> Shop</button>
       <span id="squad-scrap" title="Shared squad scrap"></span>
     </div>
     <output id="survival-notice" role="status" hidden></output>
@@ -171,6 +173,18 @@
     <p data-police-info></p>
     <label data-police-choice><input type="checkbox"> Enable police pursuit for me</label>
     <div class="bank-choices"><button type="button" data-leave autofocus>Leave</button><button type="button" data-rob data-action="drill">Thermal drill · 36s</button><button type="button" data-rob data-action="charge">Breaching charge · 5s</button></div>
+  </dialog>
+  <dialog id="survival-shop" aria-labelledby="shop-title">
+    <header>
+      <div><small data-wave></small><h2 id="shop-title">Squad shop</h2></div>
+      <div class="shop-balance"><small>Squad scrap</small><strong data-balance></strong></div>
+      <button type="button" data-close autofocus aria-label="Close shop">×</button>
+    </header>
+    <div class="shop-list">
+      <h3>Run upgrades</h3><div data-upgrades></div>
+      <h3>Use now</h3><div data-supplies></div>
+    </div>
+    <footer><span role="status" data-message></span><span><kbd>Esc</kbd> Return</span></footer>
   </dialog>
   <dialog id="market-panel" aria-labelledby="market-title">
     <div class="guide-heading"><h2 id="market-title">Your inventory</h2><button data-done type="button">Close</button></div>

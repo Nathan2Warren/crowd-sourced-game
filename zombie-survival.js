@@ -2,6 +2,7 @@ import {blocked, groundHeight, insideTravelArea, stepPlayer, waterSurfaceAt} fro
 import {damageActor, newLife} from './public/rivals.js';
 import {advanceFall, startFall} from './public/falls.js';
 import {startFund} from './survival-scrap.js';
+import {equipSquadPerks} from './survival-shop.js';
 
 export function squadSpawn(id) {
   const x = -20 + ((id-1)%4), z = -210 + Math.floor((id-1)/4);
@@ -30,6 +31,11 @@ export const comboMultiplier=combo=>1+.5*(Math.min(maxCombo,Math.max(1,combo))-1
 export function zombieSurvival(records={best:0,bestWave:0}) {
   const state = {phase:'lobby', wave:0, kills:0, score:0, waveKills:0, goal:0, readyIn:0, combo:0, best:records.best, bestWave:records.bestWave, bonus:null};
   let comboUntil = 0;
+  state.upgrades={guard:0,recovery:0,salvage:0};
+  function join(player,tick) {
+    restore(player,tick);
+    equipSquadPerks(player,state.upgrades);
+  }
   let spawned = 0, nextSpawn = 0, nextId = 0, startsAt = 0;
 
   function finish() {
@@ -46,8 +52,9 @@ export function zombieSurvival(records={best:0,bestWave:0}) {
     state.goal = 4 + 2*state.wave;
     state.brute = state.wave%bruteEvery===0;
     state.phase = 'ready';
-    startsAt = tick + 90;
-    state.readyIn = 3;
+    // Keep the initial countdown short. Give survivors time to shop after a clear.
+    state.readyIn = state.wave === 1 ? 3 : 10;
+    startsAt = tick + state.readyIn * 30;
     nextSpawn = startsAt;
   }
 
@@ -89,7 +96,7 @@ export function zombieSurvival(records={best:0,bestWave:0}) {
         z.downAt = tick;
         state.kills++;
         state.waveKills++;
-        state.scrap += (z.brute ? 50 : 10) + (z.creditBonus ?? 0);
+        state.scrap += (z.brute ? 50 : 10) + (z.creditBonus ?? 0) + 3*state.upgrades.salvage;
         state.combo = tick<=comboUntil ? state.combo+1 : 1;
         comboUntil = tick+comboTicks;
         const base = (z.brute?1000:100)*state.wave;
@@ -115,7 +122,7 @@ export function zombieSurvival(records={best:0,bestWave:0}) {
       for (const player of players.values()) {
         if (!player.life.hp) {
           const score = player.score;
-          restore(player,tick);
+          join(player,tick);
           player.score = score;
         }
       }
@@ -199,10 +206,10 @@ export function zombieSurvival(records={best:0,bestWave:0}) {
     }
     if (living.every(p=>!p.life.hp)) finish();
   }
-  return {state, advance, join:restore, start(players,tick) {
+  return {state, advance, join, start(players,tick) {
     if (state.phase!=='lobby' || !players.size) return false;
     startFund(state,tick);
-    for (const p of players.values()) restore(p,tick);
+    for (const p of players.values()) join(p,tick);
     Object.assign(state, {wave:0, kills:0, score:0, combo:0, bonus:null, newBest:false});
     nextWave(tick);
     return true;

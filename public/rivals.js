@@ -61,6 +61,7 @@ export function damageActor(actor, amount, tick, direction, impact) {
   const life = actor.life;
   if (life.hp === 0 || tick < life.immuneUntil) return false;
   if(!(amount>0))return false;
+  if(life.survivalGuard)amount=Math.max(1,Math.round(amount*(1-.1*life.survivalGuard)));
   life.lastHurtTick=tick;
   life.hp = Math.max(0, life.hp - amount);
   if(direction || impact)recordImpact(actor,tick,{...impact,...(impact?.dx==null && direction && shotImpulse(amount,direction,impact))});
@@ -80,7 +81,8 @@ export function recoverPlayerHealth(player,tick){
   const life=player.life;
   if(life.hp<=0 || life.hp>=MAX_HP || life.lastHurtTick==null)return;
   const age=tick-life.lastHurtTick;
-  if(age>=300 && (age-300)%15===0)life.hp=Math.min(MAX_HP,life.hp+1);
+  const delay=300-60*(life.survivalRecovery??0);
+  if(age>=delay && (age-delay)%15===0)life.hp=Math.min(MAX_HP,life.hp+1);
 }
 
 export function respawnDue(actor, tick) {

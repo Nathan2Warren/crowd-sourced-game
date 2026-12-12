@@ -32,6 +32,12 @@ Hikers and trail rivals have 100 HP, forestry rovers have 250 HP, and helicopter
 
 Select **Zombie Survival · Co-op** in the map menu or share `/?map=brickell&mode=zombies`. Move, jump and shoot from the Harbor Key starting block into the rest of Brickell. The horde follows the squad. Press **Enter** or tap the start button to begin a run, solo or with friends. All players share one score. Each infected is worth 100 points times the wave number. Kills less than three seconds apart chain a combo that raises each kill's points by half, up to triple. Every fifth wave is led by a Brute: larger, slower, six times tougher, twice as hard-hitting, and worth ten kills. Clearing a wave pays 250 points times the wave, doubled when the whole squad is still standing. The squad's best score is kept until the server restarts. Clearing a wave brings fallen teammates back and sends a larger, stronger horde. When the last survivor falls, the final score stays up until someone selects **Play again**.
 
+### Survival shop
+
+Press **I** or tap **Shop** during a run. The squad shares 120 starting scrap and earns more from defeats and wave clears. A normal defeat pays 10 scrap, a Brute pays 50, and a clear pays 40 or 60 if everyone survived. Purchases leave your score intact. The shop stays live during play, with ten seconds between waves to regroup.
+
+Upgrades apply to everyone for the rest of the run, including late arrivals. Guard reduces incoming damage, Recovery starts health regeneration sooner and Salvage boosts earnings. First aid heals standing survivors. Safe passage shields the squad for five seconds, once per wave.
+
 ## Brickell team modes
 
 Choose a mode in the map menu or share its URL with the whole group. Each mode runs its own match. Brickell Avenue and Lantern Point are the two home islands. Harbor Key is neutral. Teams fill automatically up to eight a side. For playtesting, Total Loss starts with one player per side and pauses if a team empties. While alone you can move, shoot and drive in a separate warm-up. Joining opponents return everyone to the competitive round with its property and scores intact. Repo Wars and Moving Day start at five per side and pause if either side falls below five. After a win, players get a fresh round after 15 seconds if both teams still have enough players.

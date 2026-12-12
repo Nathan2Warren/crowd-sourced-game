@@ -55,6 +55,7 @@ import {stepJet,leaveJet} from './public/jet.js';
 import {lockStatus} from './public/handheld-launcher.js';
 import {zombieSurvival} from './zombie-survival.js';
 import {spendScrap} from './survival-scrap.js';
+import {quoteSupply} from './survival-shop.js';
 import {zombieMode} from './public/zombie-arena.js';
 import {assignTeam,createMatch,propertyTeam,teamSpawn} from './island-match.js';
 import {frozenPhase,maxTeam,modes} from './public/island-rules.js';
@@ -410,6 +411,10 @@ function acceptInput(player, data, binary) {
     world=freshWorld();
     npcs=freshResidents();
     survival.start(players,ticks);
+    return;
+  }
+  if(zombies && input?.type==='buySupply'){
+    survivalOrder(player,input,()=>quoteSupply(survival.state,players,input.item,ticks));
     return;
   }
   if(zombies && !['input','snapshotEncoding'].includes(input?.type)){

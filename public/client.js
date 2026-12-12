@@ -45,6 +45,7 @@ import {launcherSpec,lockLabel} from './handheld-launcher.js';
 import {frozenPhase,modes,teamColors} from './island-rules.js';
 import {zombieMode} from './zombie-arena.js';
 import {survivalHud} from './zombie-hud.js';
+import {createSurvivalShop} from './survival-shop.js';
 import {drawMatchMap,updateMatchHud} from './island-hud.js';
 import {church,churchPath,churchLot} from './ridge-church.js';
 import {casaRoomAt} from './casa-luma.js';
@@ -137,6 +138,7 @@ function sendSurvivalOrder(type,details){
 }
 let survivalNoticeTimer;
 function survivalNotice(message){
+  if(survivalShop?.open)survivalShop.notify(message);
   const output=byId('survival-notice');
   output.textContent=message;
   output.hidden=false;
@@ -213,6 +215,11 @@ const isDriving = () => id != null && (Boolean(myRoad()) || myBoat()?.driver===i
 let selectedCarPistol=false;
 const carPistol=()=>{const car=sidearmCar(world,id);return car && (!hasMountedTool(car) || selectedCarPistol);};
 const gunnerRole=()=>gunnerVehicle(world,id);
+const survivalShop=zombies && createSurvivalShop(byId('survival-shop'),byId('shop-open'),{
+  enter:pauseControls,
+  leave(){stopLook();lookPaused=false;canvas.classList.remove('look-paused');canvas.focus({preventScroll:true});},
+  buy:item=>sendSurvivalOrder('buySupply',{item}),
+});
 const myJetKind=()=>id!=null?pilotJetKind(world,id):null;
 const myHelicopterKind=()=>id!=null?pilotHelicopterKind(world,id):null;
 const jetPilot=()=>Boolean(myJetKind());
@@ -438,6 +445,7 @@ window.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if(elevator.open){if(e.code==='Escape' || e.code==='KeyE'){e.preventDefault();if(!e.repeat)elevator.close();}return;}
   if(byId('casino-dialog').open)return;
+  if(survivalShop?.open){survivalShop.keydown(e);return;}
   for(const dialog of [bankDialog,vaultDialog])if(dialog.open){
     if(e.code==='KeyE' || e.code==='Escape'){
       e.preventDefault();
@@ -596,7 +604,7 @@ function pressAction(code){
     requestedStance = (requestedStance ?? self.stance) === target ? 'stand' : target;
   }
   if(code==='KeyG' && mode)handleCase=true;
-  if(code==='KeyI')openBag();
+  if(code==='KeyI')zombies ? survivalShop.show() : openBag();
   if(code==='KeyE'){
     if(tablePrompt(self)){
       if(world.casino.player==null)socket?.send(JSON.stringify({type:'blackjack',action:'sit',revision:world.casino.revision}));
@@ -927,6 +935,7 @@ function connect() {
     byId('marina-card').hidden=true;byId('touch-race-tally').hidden=true;hoopsHud.hide();showVolleyScore(null);
     byId('match-card').hidden=true;
     byId('zombie-card').hidden=true;
+    if(zombies)survivalShop.update(null);
     byId('flight-cursor').hidden=true;
     wantedHud();id = null; self = null; world = null; pending = []; samples = [];
     byId('presence').parentElement.classList.remove('online');
@@ -1709,6 +1718,7 @@ function frame(time) {
         : churchLot(local.x,local.z) ? 'North Meadow Church' : local.z< -68 ? 'Granite Ridge' : local.z< -37 ? 'North Meadow' : local.z < -5 ? 'Summit Trail' : Math.hypot(local.x,local.z - 15) < 6 ? 'Trailhead' : 'Pine Loop';
       if(racing)sprintHud(byId('marina-card'),vitals.race,drivenRoad(world,id),local,sprintBoard,touch.active);
       updateEquipment(local);
+      if(zombies)survivalShop.update(world.survival,vitals.dead,scorePlayers);
       if(world.survival)survivalHud(world.survival,remotes.length+1);
       else if(world.match)updateMatchHud(world.match,vitals.team,local);
       else updateSupplyHud(world,local,id,touch.active);

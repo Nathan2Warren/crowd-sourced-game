@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import {residenceSpirals} from './residential-spirals.js';
 const tau=Math.PI*2;
-function wedge(inner,outer,start,end,height){
+function wedge(inner,outer,start,end,height,curveSegments=32){
   const path=new THREE.Shape();
   path.moveTo(Math.cos(start)*outer,-Math.sin(start)*outer);
   path.absarc(0,0,outer,-start,-end,true);
   path.lineTo(Math.cos(end)*inner,-Math.sin(end)*inner);
   path.absarc(0,0,inner,-end,-start,false);path.closePath();
-  const g=new THREE.ExtrudeGeometry(path,{depth:height,bevelEnabled:false,curveSegments:32});
+  const g=new THREE.ExtrudeGeometry(path,{depth:height,bevelEnabled:false,curveSegments});
   g.rotateX(-Math.PI/2);return g;
 }
 export function addResidentialSpirals(scene,Batch){
@@ -31,8 +31,12 @@ export function addResidentialSpirals(scene,Batch){
     }
     for(let i=0;i<s.steps.length;i++){
       const count=s.steps[i],angle=(s.end-s.start)/count,rise=(s.ys[i+1]-s.ys[i])/count;
-      const tread=wedge(s.inner*.53,r,0,angle+.002,.115);
-      const edge=wedge(r-.055,r+.017,0,angle+.001,.045);
+      // Limit chord sag to 0.7 mm at the widest rim. Three.js samples each
+      // circular arc at twice curveSegments. Keep the overlap at each seam.
+      const maxArc=2*Math.acos(1-.0007/(r+.017));
+      const segments=Math.ceil((angle+.002)/(2*maxArc));
+      const tread=wedge(s.inner*.53,r,0,angle+.002,.115,segments);
+      const edge=wedge(r-.055,r+.017,0,angle+.001,.045,segments);
       for(let j=0;j<count;j++){
         const a=s.start+angle*j,y=s.ys[i]+(j+.55)*rise;
         batch.add(tread,grand?(j%3?0xe0ceae:0xe9d7bb):(j%2?0xa88160:0xb18a68),s.x,y-.115,s.z,1,1,1,0,-a);

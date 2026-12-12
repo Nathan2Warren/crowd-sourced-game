@@ -1,5 +1,7 @@
 # Goy Theft Auto
 
+Press **Esc** or tap **Menu** to change maps, choose a landmark, adjust settings, or view controls and scores. Press **Esc** again or choose **Resume** to return to play. The multiplayer world stays live while the menu is open.
+
 ## Player accounts
 
 Players can keep playing as guests or use **Guest · Account** to create a username and password or sign in with Google. First-time Google players choose a unique game username. Signed-in usernames appear on the scoreboard. The account panel shows lifetime kills, deaths, time played, and connection sessions. These totals come from the server's existing score and connection events; they do not include play from before registration. Match scores still reset with each round.

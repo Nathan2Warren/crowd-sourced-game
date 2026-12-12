@@ -81,6 +81,7 @@ export function updateSupplyHud(world, local, id, touch=false) {
   card.hidden = !guide;
   if (!guide) return;
   const {stage, delivered, hold} = world.mission;
+  card.classList.toggle('idle', stage === 'pickup' && !world.mission.running);
   document.getElementById('supply-delivered').textContent=delivered;
   document.getElementById('supply-cases').textContent=delivered*3;
   const turn = guide.point && Math.atan2(guide.point.x-local.x, local.z-guide.point.z);

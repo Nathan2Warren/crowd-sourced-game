@@ -407,6 +407,10 @@ export function stanceMuzzleHeight(state) {
 
 export function stepPlayer(state, input, dt, hp, world, options={}) {
   if(world?.survival?.phase==='finished')return state;
+  // The room supplies short-lived movement overrides during a hold. Reuse
+  // the same terrain and collision rules for local prediction and the room.
+  const hold=world?.survival && state.infectedControl;
+  if(hold)input={...input,...hold,jump:false,stance:'stand'};
   // One jump press can catch a ledge reached during the first quarter-second
   // of the approach. Preserve launch height so the buffer never extends reach.
   if(state.liftTravel)return state;
@@ -552,6 +556,7 @@ export function stepPlayer(state, input, dt, hp, world, options={}) {
   }
   if (y < -8 && insideTravelArea(x,z)) return spawn();
   const next = { x, y, z, vx, vy, vz, grounded };
+  if(hold)next.infectedControl=hold;
   if(ride)next.ride={...ride,speed:Math.hypot(vx,vz)};
   if(CITY && ride && (ride.grind || inSkatePark(x,z)))rideParkRail(state,next,input);
   if(boardAir && !state.grounded && next.grounded && !next.ride.grind)landBoard(next);

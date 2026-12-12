@@ -647,7 +647,7 @@ export function stepBurningActors(world,players,npcs,tick){
   function step(actor){
     const life=actor.life,burn=life.burn;
     if(!burn)return;
-    if(!life.hp || actor.state.swimming || tick>=burn.until || tick<life.immuneUntil){
+    if(actor.strain==='cinder' || !life.hp || actor.state.swimming || tick>=burn.until || tick<life.immuneUntil){
       delete life.burn;
       return;
     }

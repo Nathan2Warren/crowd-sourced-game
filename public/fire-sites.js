@@ -1,4 +1,4 @@
-// Only authored district objects participate. The station forecourt opens onto the north road.
+// The station forecourt opens onto the north road.
 export const flameProjector={name:'Ember projector',range:8,cooldown:6};
 export const fuelStop={id:'pelican-fuel',name:'Pelican Fuel',x:-28,z:-273,roadZ:-262};
 const {x,z,id}=fuelStop;

@@ -6,6 +6,9 @@ import {hitMarineWildlife,marineContact} from './marine-contacts.js';
 import {arcadeMolotov,throwCapsule} from './arcade-molotov.js';
 import {flameProjector,fuelStop,stationContact} from './fire-sites.js';
 import {burnableContact,hitFireSite,igniteArea} from './district-fire.js';
+import {igniteStack,stepBurningStacks} from './burning-stacks.js';
+import {lightGround,expireGroundFires,fireContact} from './ground-fire.js';
+import {seatVehicle} from './seat-selection.js';
 import {tankMuzzle} from './tank-layout.js';
 import {parkedTank,damageTank} from './tank.js';
 import {breachTower} from './tower-damage.js';
@@ -30,7 +33,7 @@ import {patrolFleet,marinaFleet,damageBoat,crewBoat} from './patrol-boats.js';
 import {marinaHullContains} from './marina-fleet-layout.js';
 import { firearmSpecs, civilianRoundContact, tankRoundContact, roverRoundContact, supercarRoundContact, firstPaneHit, postContact, blastPosts, roundActorSweep, segmentContact } from './rounds.js';
 // The server owns this transient expedition state. It survives individual joins.
-import { CITY, MAP, BREAKABLES, groundHeight, solidTopAt, stanceDrop, stanceMuzzleHeight } from './world.js';
+import { CITY, MAP, BREAKABLES, groundHeight, solidTopAt, stanceDrop, stanceMuzzleHeight, waterSurfaceAt } from './world.js';
 import { parkedRover, parkedSupercar, damageRover, drivenRoad, roverKinds } from './rover.js';
 import { newSupplyRun } from './supply-run.js';
 import {alertWalkersDogs,damageDog,projectileDogHit} from './dog-walkers.js';
@@ -391,11 +394,7 @@ export function fire(world, player, input, tick, players, npcs, at=player.state)
     const t=Math.min(1,hit.t),to={x:from.x+d.x*t,y:from.y+d.y*t,z:from.z+d.z*t};
     const source={shooter:player.id,team:player.team};
     tagShot(world,source,player);
-    if(hit.hitKind==='player' || hit.hitKind==='npc'){
-      igniteActor(world,hit.target,source,tick,players);
-    }else if(Number.isFinite(hit.t)){
-      hitFireSite(world.doors,burnableContact(hit,to),to,tick,true,player.team);
-    }
+    if(Number.isFinite(hit.t))igniteContact(world,hit,to,source,tick,players);
     world.shots.push({id:nextShotId++,shooter:player.id,weapon:'ember',from,to,tick});
     return;
   }
@@ -637,6 +636,18 @@ function traceBomb(world,actors,bomb){
   return hit;
 }
 
+function igniteContact(world,hit,at,source,tick,players,large=false){
+  if(at.y<=waterSurfaceAt(at.x,at.z,at.y)+.03)return true;
+  if(hit.hitKind==='player' || hit.hitKind==='npc')igniteActor(world,hit.target,source,tick,players);
+  else if(hit.hitKind==='crystal')igniteStack(world,hit.target,tick);
+  else{
+    const site=burnableContact(hit,at);
+    if(site!=null)hitFireSite(world.doors,site,at,tick,true,source.team);
+    else if(hit.hitKind==='scenery' && !hit.target)lightGround(world.doors,at,source,tick,large);
+  }
+  return false;
+}
+
 // Retain the tagged source, since a player ID can be reused before the last
 // damage tick. Refresh the existing timer without advancing its next hit.
 function igniteActor(world,actor,source,tick,players){
@@ -655,7 +666,17 @@ function igniteActor(world,actor,source,tick,players){
 // Keep the damage clock on the server so extra hits refresh the duration
 // without stacking timers, and everyone observes the same health and flames.
 export function stepBurningActors(world,players,npcs,tick){
+  expireGroundFires(world.doors,tick);
+  stepBurningStacks(world,tick);
+  const fires=world.doors.groundFires;
   function step(actor){
+    if(fires && actor.life.hp && !actor.state.swimming)for(const f of fires){
+      if(f.shooter===actor.id)continue;
+      const source=fireContact(world,f,actor.state);
+      if(!source)continue;
+      if(seatVehicle(world,actor.id) || drivenRoad(world,actor.id))break;
+      if(igniteActor(world,actor,source,tick,players))break;
+    }
     const life=actor.life,burn=life.burn;
     if(!burn)return;
     if(!life.hp || actor.state.swimming || tick>=burn.until || tick<life.immuneUntil){
@@ -686,9 +707,8 @@ export function advanceThrowables(world,players,npcs,tick){
     s.x+=delta.x*ratio;s.y+=delta.y*ratio;s.z+=delta.z*ratio;s.vy-=16*dt;
     if(Number.isFinite(hit.t)){
       const at={x:s.x,y:s.y,z:s.z};
-      if(hit.hitKind==='player' || hit.hitKind==='npc')igniteActor(world,hit.target,s,tick,players);
-      else hitFireSite(world.doors,burnableContact(hit,at),at,tick,true,s.team);
-      world.shots.push({id:nextShotId++,weapon:'molotov',shooter:s.shooter,from:at,to:at,tick,water:at.y<=MAP.waterY+.03});
+      const water=igniteContact(world,hit,at,s,tick,players,true);
+      world.shots.push({id:nextShotId++,weapon:'molotov',shooter:s.shooter,from:at,to:at,tick,water});
     }else if(tick-s.born<110)continue;
     live.splice(i,1);
   }

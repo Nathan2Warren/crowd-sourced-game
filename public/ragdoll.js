@@ -27,13 +27,29 @@ export function readJoints(rig,out) {
   at(out[J.head],rig.head,0,.155,-.008);at(out[J.back],rig.upper,0,1.26,.18);at(out[J.pelvisBack],rig.body,0,.975,.138);
 }
 
-// Sample the same hierarchy, IK, planted feet and gait used by the visible avatar.
-// Keep its last two actual poses so a released wrist and a planted boot inherit different velocities.
+// Keep advancing the live rig every tick so gait and foot placement stay in
+// sync. Most poses never need world-space joints. Traverse the hierarchy once
+// on the first query, leaving the previous sample's buffer intact for a tick.
+function newFrame(){
+  const state={rig:createRangerRig(),now:pointSet(),last:pointSet(),dirty:true};
+  state.hit={
+    indices:J,origin:{},
+    get joints(){
+      if(state.dirty){
+        readJoints(state.rig,state.now);
+        state.dirty=false;
+      }
+      return state.now;
+    }
+  };
+  return state;
+}
+
 export function sampleRanger(actor,dt,world,tick=0) {
   if(!actor.life.hp || actor.life.fall)return;
   let state=frame.get(actor.life);
   if(!state) {
-    state={rig:createRangerRig(),now:pointSet(),last:pointSet(),initialized:false};
+    state=newFrame();
     if(actor.infected)state.rig.civilian=civilianLooks[infectedLook(actor.infected)];
     if(actor.evacLook)state.rig.civilian=civilianLooks[actor.evacLook];
     if(actor.venue)state.rig.civilian=civilianLooks[actor.lookId]??beachStaffLooks[actor.lookId]??cabaretLooks[actor.id];
@@ -50,11 +66,10 @@ export function sampleRanger(actor,dt,world,tick=0) {
     if(actor.program.performer)poseCabaret(state.rig,actor.program,tick/30);
     else poseBeachClub(state.rig,actor.program,tick);
   }
-  readJoints(state.rig,state.now);
-  const hit=actor.hitPose??={indices:J,origin:{}};
-  hit.joints=state.now;
-  Object.assign(hit.origin,{x:actor.state.x,y:actor.state.y,z:actor.state.z});
-  if(!state.initialized){state.last.forEach((p,i)=>p.copy(state.now[i]));state.initialized=true;}
+  state.dirty=true;
+  actor.hitPose=state.hit;
+  const origin=state.hit.origin;
+  origin.x=actor.state.x;origin.y=actor.state.y;origin.z=actor.state.z;
 }
 
 

@@ -10,26 +10,31 @@ export function addCarrierRamp(scene){
   const landingMaterial=new THREE.MeshStandardMaterial({color:0x46555a,metalness:.28,roughness:.8,side:THREE.DoubleSide});
   const railMaterial=new THREE.MeshStandardMaterial({color:0xaab7b4,metalness:.58,roughness:.48});
   const trimMaterial=new THREE.MeshStandardMaterial({color:0x34464b,metalness:.38,roughness:.7});
+  // All pieces are static. Keep independent vertices for the original seams
+  // and normals, but submit only one surface or beam batch per material.
+  const surfaces=new Map(),beams=new Map([[railMaterial,[]],[trimMaterial,[]]]);
+  const surface=(material,vertices,indices)=>{
+    if(!surfaces.has(material))surfaces.set(material,{positions:[],indices:[]});
+    const batch=surfaces.get(material),offset=batch.positions.length/3;
+    batch.positions.push(...vertices);
+    for(const i of indices)batch.indices.push(offset+i);
+  };
+  const up=new THREE.Vector3(0,1,0),rotation=new THREE.Quaternion();
   const beam=(a,b,radius,material)=>{
     const start=new THREE.Vector3(...a),end=new THREE.Vector3(...b),direction=end.clone().sub(start);
-    const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,direction.length(),8),material);
-    mesh.position.copy(start).add(end).multiplyScalar(.5);
-    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());
-    mesh.userData.impactSurface='metal';ramp.add(mesh);
+    const scale=new THREE.Vector3(radius,direction.length(),radius);
+    rotation.setFromUnitVectors(up,direction.normalize());
+    beams.get(material).push(new THREE.Matrix4().compose(start.lerp(end,.5),rotation,scale));
   };
   for(const [segment,[a,b]] of carrierRampSegments.entries()){
     const dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz);
     const sideX=-dz/length*carrierRamp.width/2,sideZ=dx/length*carrierRamp.width/2;
     const point=(t,side=0,lift=0)=>[a.x+dx*t+side*sideX,a.y+(b.y-a.y)*t+lift,a.z+dz*t+side*sideZ];
     const plate=(from,to,left,right,lift,material)=>{
-      const geometry=new THREE.BufferGeometry();
-      geometry.setAttribute('position',new THREE.Float32BufferAttribute([
+      surface(material,[
         ...point(from,left,lift),...point(from,right,lift),
         ...point(to,left,lift),...point(to,right,lift),
-      ],3));
-      geometry.setIndex([0,1,2,1,3,2]);geometry.computeVertexNormals();
-      const mesh=new THREE.Mesh(geometry,material);
-      mesh.receiveShadow=true;mesh.userData.impactSurface='metal';ramp.add(mesh);
+      ],[0,1,2,1,3,2]);
     };
     // A closed, thick deck reads as a steel gangway from the shore and water.
     // Its upper face is exactly the height used by walking collision.
@@ -39,13 +44,8 @@ export function addCarrierRamp(scene){
       a.x+sideX,a.y-.48,a.z+sideZ,a.x-sideX,a.y-.48,a.z-sideZ,
       b.x+sideX,b.y-.48,b.z+sideZ,b.x-sideX,b.y-.48,b.z-sideZ,
     ];
-    const geometry=new THREE.BufferGeometry();
-    geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
-    geometry.setIndex([0,1,2,1,3,2,4,6,5,5,6,7,
+    surface(deckMaterial,vertices,[0,1,2,1,3,2,4,6,5,5,6,7,
       0,2,4,2,6,4,1,5,3,3,5,7,0,4,1,1,4,5,2,3,6,3,7,6]);
-    geometry.computeVertexNormals();
-    const surface=new THREE.Mesh(geometry,deckMaterial);
-    surface.receiveShadow=true;surface.userData.impactSurface='metal';ramp.add(surface);
     // Flush plates, seams and side markings make the route read as a finished
     // steel boarding gangway without adding lips to walking collision.
     for(let distance=0;distance<length-.08;distance+=3){
@@ -88,6 +88,19 @@ export function addCarrierRamp(scene){
       lift>1?.063:.035,railMaterial);
   beam([carrierRampTurnGuard.east,carrierDeckTop,carrierRampTurnGuard.z],
     [carrierRampTurnGuard.east,carrierDeckTop+1.07,carrierRampTurnGuard.z],.046,railMaterial);
+  for(const [material,{positions,indices}] of surfaces){
+    const geometry=new THREE.BufferGeometry();
+    geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+    geometry.setIndex(indices);geometry.computeVertexNormals();
+    const mesh=new THREE.Mesh(geometry,material);
+    mesh.receiveShadow=true;mesh.userData.impactSurface='metal';ramp.add(mesh);
+  }
+  const cylinder=new THREE.CylinderGeometry(1,1,1,8);
+  for(const [material,matrices] of beams){
+    const mesh=new THREE.InstancedMesh(cylinder,material,matrices.length);
+    matrices.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix));
+    mesh.userData.impactSurface='metal';ramp.add(mesh);
+  }
   scene.add(ramp);
 }
 

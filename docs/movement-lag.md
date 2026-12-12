@@ -220,3 +220,25 @@ It does not establish capacity for 16 players or multiple active districts.
 Changing the public service from free to paid compute is a separate, billable
 operation requiring explicit approval. Check the Render deployment and service
 plan for current operational status; measurements above are the local experiments.
+
+## Comparing rendering on a solo walk
+
+Use the same Chrome installation and viewport for both revisions. Start a
+normal server with `npm start` in the checkout being measured. From a checkout
+containing the updated browser script, with Playwright available as above, run
+
+```sh
+mkdir -p output/lag
+LAG_HTTP=http://127.0.0.1:4173 LAG_SOLO=1 LAG_OUTPUT=output/lag/walk.json node scripts/lag-browser.mjs
+LAG_HTTP=http://127.0.0.1:4173 LAG_SOLO=1 LAG_CPU_RATE=4 LAG_OUTPUT=output/lag/slow.json node scripts/lag-browser.mjs
+```
+
+Solo mode starts at Brickell Avenue, warms up for 4.3 seconds after the first
+frame and walks forward and back for five seconds each. The optional CPU
+slowdown applies only to the Chrome page after warm-up. It does not emulate a
+specific phone, slow the GPU or change the server's CPU allowance.
+
+Compare draw calls, triangles and draw time alongside FPS. The draw timer
+measures CPU time around the rendering call. A display capped at 60 Hz can
+mask a large reduction in work. Use separate output filenames for each run,
+alternate build order, and check for page errors and similar distances walked.

@@ -57,6 +57,7 @@ import {jetScale} from './jet-size.js';
 import {outpostRunway} from './runway-layout.js';
 import {teamNames} from './island-rules.js';
 import {infectedLook,infectedWardrobe,poseInfected} from './zombie-view.js';
+import {fitStrain,infectedCues} from './infected-view.js';
 import {createCaseView} from './island-hud.js';
 import {addPalms} from './coconut-palms.js';
 import {paneBatch} from './pane-damage-view.js';
@@ -1417,6 +1418,7 @@ export function createScene(canvas) {
   camera.remove(sightModels[2]);
   sightModels[2]=scopedEyepiece(camera,Batch);
   const avatars=new Map();
+  let drawInfectedCues;
   const gore=goreView(scene,{random:random(51823),avatars});
   const effects=fieldEffects(scene,gore,camera,()=>graphicsTier);
   const showSwordContacts=arcadeSwordContacts(scene,effects.swordCut);
@@ -1703,13 +1705,13 @@ export function createScene(canvas) {
       const diver=useScubaDiver(state);
       const appearance=diver ? null : typeof state.id==='number' && useNathan(state) ? 'nathan' : usePlayerScan(state);
       const civilianScan=state.infected ? undefined : nearbyCivilianScan?.(state);
-      if(a && ((a.scanned??null)!==appearance || Boolean(a.scubaDiver)!==diver || a.civilianScan!==civilianScan)){removeAvatar(a);a=null;}
+      const strain=state.infected ? state.strain ?? (state.brute ? 'brute' : undefined) : undefined;
+      if(a && ((a.scanned??null)!==appearance || Boolean(a.scubaDiver)!==diver || a.civilianScan!==civilianScan || a.strain!==strain)){removeAvatar(a);a=null;}
       if(!a) {
         const rival = typeof state.id === 'string';
         if(state.infected){
-          a=resident(state.id,state.brute?'Brute':'Infected',false,infectedLook(state.infected),state.infected);
-          // A Brute is a head taller and broader than the rest of its wave.
-          if(state.brute)a.root.scale.setScalar(1.25);
+          a=resident(state.id,state.name??(state.brute?'Brute':'Infected'),false,infectedLook(state.infected),state.infected);
+          if(strain)fitStrain(a,strain,Batch,material);
         }else a=state.officer || (CITY && rival && (state.venue || civilianLooks[state.evacLook??state.id] || cabaretLooks[state.id] || bankLooks[state.id] || dealerLooks[state.id] || basketballLooks[state.id] || volleyballLooks[state.id])) ? resident(state.id,state.name,state.officer,state.lookId??state.evacLook,0,civilianScan) : hiker(scene,state.id,rival ? (state.id==='rival-fern' ? 0xae6974 : 0x868854) : state.color,material,uniform,visorMaterials,shadowMap,state.name || (teamNames[state.team]??'Hiker')+' '+state.id,appearance,diver);
         a.root.name='Actor '+state.id;
         avatars.set(state.id,a);
@@ -1773,8 +1775,8 @@ export function createScene(canvas) {
           }
           for(const tool of a.tools)tool.visible=false;
         }
-        if(state.infected)poseInfected(a,state,clock);
-        if(!seated && !station && !entering && !skipper && !heliCrew)contacts.boots(a,state,local);
+        if(state.infected)poseInfected(a,state,clock,avatars.get(state.victim));
+        if(!seated && !station && !entering && !skipper && !heliCrew && state.action!=='ride')contacts.boots(a,state,local);
         if(state.casinoDealer || world.casino?.player===state.id)poseAtTable(a,!!state.casinoDealer,world.casino,clock);
         if(state.bankRole)poseBankGuest(a,state,bankVisual,(world.simTick??clock*30)/30);
         const volley=state.volleyball??volleyballMember(world.volleyball,state.id);
@@ -1801,6 +1803,10 @@ export function createScene(canvas) {
       if(a.nathan)poseNathan(a);
       applyLostParts(a,state,scene,world.hp,dt);
       gore.trackActor(a,state,world);
+    }
+    if(world.survival){
+      drawInfectedCues??=infectedCues(scene);
+      drawInfectedCues(world,avatars,reducedMotion?.matches);
     }
     showSwordContacts(players,local,attackTick,remoteAttackTick);
     updateDogs?.(world.dogs,avatars,local,dt,clock,attackTick);

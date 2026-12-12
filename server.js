@@ -1079,8 +1079,8 @@ function tick() {
   if(roundStart)lagTelemetry.collision=measureRoundContacts(()=>advanceRounds(world,players,npcs,ticks));
   else advanceRounds(world,players,npcs,ticks);
   if(roundStart){lagTelemetry.roundMs=performance.now()-roundStart;lagTelemetry.rounds=roundCount;}
-  stepBurningActors(world,players,npcs,ticks);
   advanceThrowables(world,players,npcs,ticks);
+  stepBurningActors(world,players,npcs,ticks);
   advanceMissiles(world,players,npcs,ticks);
   stepDistrictFires(world.doors,ticks,world.rules);
   stepStructuralFalls(world.doors,MAP.buildings,players,ticks,damageActor,stanceBodyHeight,world.tank?.driver);

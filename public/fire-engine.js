@@ -54,17 +54,32 @@ function stream(world,car,tick){
   const reach=Math.min(waterRange,nozzleLength+2.5*(tick-since+1));
   const end=waterEnd(world,car,car.monitorYaw,car.monitorPitch,reach);
   car.water={...end,since};
+  function wets(x,y,z){
+    const hit=jetPassage(car,end,x,z);
+    if(hit && Math.hypot(hit.side,hit.height-y)<=1.27)return true;
+    return Math.hypot(end.x-x,end.y-y,end.z-z)<=1.27;
+  }
+  const {groundFires,burningStacks}=world.doors;
+  if(groundFires){
+    for(let i=groundFires.length-1;i>=0;i--){
+      const f=groundFires[i];
+      if(wets(f.x,f.y+.3,f.z))groundFires.splice(i,1);
+    }
+    if(!groundFires.length)delete world.doors.groundFires;
+  }
+  if(burningStacks){
+    for(const id in burningStacks){
+      const s=burningStacks[id];
+      if(wets(s.x,s.y,s.z) || wets(s.x,s.y+s.height*.5,s.z) || wets(s.x,s.y+s.height,s.z))delete burningStacks[id];
+    }
+    if(!Object.keys(burningStacks).length)delete world.doors.burningStacks;
+  }
   for(const [key,f] of Object.entries(world.doors.fires??{})){
     if(f.stage!=='burning')continue;
     // Wet any of the visible flame columns, including the second pump and
     // the spreading face of a house. Water hitting the upper flame counts.
     const site=fireSite(key),spread=f.level;
     const alongX=site.kind==='house' && Math.abs(f.z-site.z)/site.d>Math.abs(f.x-site.x)/site.w;
-    function wets(x,y,z){
-      const hit=jetPassage(car,end,x,z);
-      if(hit && Math.hypot(hit.side,hit.height-y)<=1.27)return true;
-      return Math.hypot(end.x-x,end.y-y,end.z-z)<=1.27;
-    }
     const base=site.kind==='station'?1:Math.max(.87,f.y-.63);
     const height=.6+spread*(site.kind==='house'?1.1:.9);
     const column=(x,z)=>wets(x,base+.16,z)||wets(x,base+height*.5,z)||wets(x,base+height,z);

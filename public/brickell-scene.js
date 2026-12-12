@@ -45,7 +45,7 @@ import { MAP } from './world.js';
 import { avenues, streets, coast, harbor, causeway, streetPlan, bayfrontLawns, urbanShoreRocks } from './brickell-map.js';
 
 import {breakablePostView} from './breakable-post-view.js';
-export function cityStreets(scene,renderer,Batch,panorama) {
+export function cityStreets(scene,renderer,Batch,panorama,scenery=[]) {
   clubInterior(scene,Batch);
   const updateBeachClub=addBeachClub(scene,Batch);
   const posts=breakablePostView(scene,Batch);
@@ -225,6 +225,7 @@ export function cityStreets(scene,renderer,Batch,panorama) {
   const updateFuelStop=addFuelStop(scene,Batch,solids);
   const harborMeshes=scene.children.slice(harborStart);
   const citySolids=solids.mesh(scene,new THREE.MeshLambertMaterial({vertexColors:true}));
+  scenery.push(citySolids);
   citySolids.userData.impactSurface='street';
   const updateHomes=residentialRuinView(scene,[...estateMeshes,...harborMeshes,...podiumParts,...towerParts,citySolids],renderer);
   const updateFalls=structuralCollapseView(scene,MAP.buildings);

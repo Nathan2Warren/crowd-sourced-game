@@ -283,6 +283,13 @@ varying vec3 skyDir;uniform sampler2D panorama;uniform vec3 horizonTint;uniform 
         float elevation=${CITY?'max(0.,latitude)/1.57079632679':'(degrees(latitude)+26.)/116.'};
         vec3 sky=texture2D(panorama,vec2(longitude,elevation)).rgb;
         vec3 evening=eveningReflection(sky,longitude,latitude,skyDarkness);
+        if(skyDarkness<.01){
+          // Tint the cloud shadows blue, preserving bright tops and Outpost hills.
+          vec3 coastal=sky*vec3(.40,.95,1.27)+smoothstep(.34,.88,sky.r)*vec3(.59,.05,-.27);
+          evening=${CITY?'coastal':'mix(sky,coastal,smoothstep(0.,.33,latitude)*.62)'};
+        }else if(skyDarkness<1.){
+          evening=evening*vec3(1.12,.92,1.17)+vec3(.15,.035,.004)*(1.-smoothstep(.0,.43,d.y));
+        }
         ${CITY?'sky=evening;':`vec3 terrain=sky*mix(vec3(1.),vec3(.065,.086,.14),skyDarkness);
         sky=mix(terrain,evening,smoothstep(.025,.18,latitude));`}
         ${CITY?'':'sky=mix(sky,horizonTint,.68*(1.-smoothstep(-.18,.10,latitude)));'}
@@ -1321,9 +1328,10 @@ export function createScene(canvas) {
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure=filmicExposure;
   const scene=new THREE.Scene(),updateInteriors=buildingInteriorView(scene,Batch),camera=new THREE.PerspectiveCamera(55,1,.09,CITY?730:400);
-  scene.fog=new THREE.FogExp2(CITY ? 0xc0d3d9 : 0xa5a9a4,CITY ? .005 : .0067);
-  const ambient=new THREE.HemisphereLight(0xd6dce1,0xaaa087,1.74);scene.add(ambient);
-  const sun=new THREE.DirectionalLight(0xffe3b5,1.93);
+  // roadLighting applies the daylight preset to the fog and both lights.
+  scene.fog=new THREE.FogExp2(0,CITY ? .005 : .0067);
+  const ambient=new THREE.HemisphereLight();scene.add(ambient);
+  const sun=new THREE.DirectionalLight();
   sun.position.set(-36,32,-21); sun.castShadow=true;
   sun.shadow.mapSize.setScalar(qualityTiers[graphicsTier].shadowSize);
   Object.assign(sun.shadow.camera,{left:-45,right:45,top:45,bottom:-45,near:1,far:130});

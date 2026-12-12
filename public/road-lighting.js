@@ -7,12 +7,13 @@ import {lampWorking} from './road-fittings.js';
 import {CITY,groundHeight} from './world.js';
 
 export const skyDarkness={value:0};
-// Balanced for the filmic tone curve in scene.js: the sun carries the scene
-// and the sky fill stays low so shaded faces fall off like real daylight.
+// Sky and ground bounce vary together. At dusk the low sun stays warm,
+// while the skylight fills faces in shade with cooler, violet light.
 const presets={
-  day:[0,1.2,2.8,0xd6dce1,0xffe3b5,CITY?0xc0d3d9:0x95a3ac],
-  dusk:[.55,.9,1.55,0x9daaca,0xffa270,0x9996a8],
-  night:[1,.52,.28,0x9fafd3,0xa9bdef,0x48546e],
+  // Darkness, hemisphere and sun intensities, skylight, sunlight, fog, bounce.
+  day:[0,1.82,3.28,CITY?0xaad8fb:0xb3d7f7,0xffebca,CITY?0x98d9e5:0x95aeba,0xc0b8aa],
+  dusk:[.55,1.14,2.08,0x9b9de8,0xff9e60,0xda95a2,0xb48a94],
+  night:[1,.52,.29,0x93b5ea,0xacd1ff,0x374a69,0xb8afa9],
 };
 export function lampPose(car,side,rear=false){
   const profile=civilianProfiles[car.model],gt=car.kind==='supercar';
@@ -41,8 +42,10 @@ export function roadLighting(scene,ambient,sun){
   function setLevel(value){
     level=Object.hasOwn(presets,value)?value:'day';
     if(level!=='day')requestEveningSky();
-    const [dark,hemi,key,sky,keyColor,fog]=presets[level];
-    skyDarkness.value=dark;ambient.intensity=hemi;ambient.color.setHex(sky);sun.intensity=key;sun.color.setHex(keyColor);scene.fog.color.setHex(fog);
+    const [dark,hemi,key,sky,keyColor,fog,bounce]=presets[level];
+    skyDarkness.value=dark;
+    ambient.intensity=hemi;ambient.color.setHex(sky);ambient.groundColor.setHex(bounce);
+    sun.intensity=key;sun.color.setHex(keyColor);scene.fog.color.setHex(fog);
   }
   function frame(world,local){
     let count=0,lead=null,leadDist=Infinity;
@@ -90,5 +93,6 @@ export function roadLighting(scene,ambient,sun){
       b.intensity=level==='night'?62:34;
     }
   }
+  setLevel('day');
   return {setLevel,frame};
 }

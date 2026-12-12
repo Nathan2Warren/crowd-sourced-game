@@ -994,7 +994,7 @@ function characterLabel(root, name) {
 
 // Parts are assembled in model space about real joints. Forward is local -Z.
 function hiker(scene,id,tint,material,uniform,visorMaterials,shadowMap,name,appearance=null,diver=false) {
-  const rig=createRangerRig(), {root,body,upper,limbs}=rig;
+  const rig=createRangerRig(), {root,upper,limbs}=rig;
   scene.add(root);
   if(diver) {
     fitScubaDiver(rig);
@@ -1009,71 +1009,116 @@ function hiker(scene,id,tint,material,uniform,visorMaterials,shadowMap,name,appe
     rig.tools.push(...arcadeMeleeEquipment(limbs[1].forearm,Batch));
     return finishAvatar(scene,rig,material,shadowMap,name);
   }
+  dressClassicRanger(rig,id,tint,uniform,visorMaterials);
+  rig.tools=carriedEquipment(upper,scene,Batch);
+  rig.tools.push(...arcadeMeleeEquipment(limbs[1].forearm,Batch));
+  return finishAvatar(scene,rig,material,shadowMap,name);
+}
+
+// Fewer segments on small rounded parts leave room for stitched panels and webbing.
+const detailRound=new THREE.SphereGeometry(1,6,4);
+const sleeveBand=new THREE.CylinderGeometry(1,.95,1,14,1,true);
+export function dressClassicRanger(rig,id,tint,uniform,visorMaterials){
+  const {body,upper,limbs}=rig;
   const identity=rangerIdentity(id);
-  const coat=color(tint ?? jacketColor(id)).lerp(color(0xf0ece1),.88);
-  const pants=0xdad8c3, binding=0x585745;
+  const coat=color(tint ?? jacketColor(id)).lerp(color([0x27cccf,0x51ccaf,0x4bb5dd,0x38bea4][identity]),.94);
+  const pants=0xa0a9be, binding=0x203137, trim=0xf5c476, canvas=0xffca86;
+  const shoulder=coat.clone().multiplyScalar(.44);
   const torso=new Batch(true), headArt=new Batch(true), pelvisArt=new Batch(true);
   const headOrigin=new THREE.Group();headOrigin.position.y=-1.525;rig.head.add(headOrigin);
   torso.add(fieldJacket,coat,0,1.29,.004);
-  torso.add(fieldCollar,0xcfcdba,0,1.494,.010);
-  torso.add(fieldBib,0xb9aa88,0,1.31,-.013);
+  torso.add(fieldCollar,shoulder,0,1.494,.010);
+  torso.add(fieldBib,coat,0,1.31,-.013);
   // Bound lower edge, map sleeve zipper, and a small exposed pull tab.
   torso.beam(0x777763,[-.125,1.263,-.152],[0,1.257,-.194],.010,.009);
   torso.beam(0x777763,[0,1.257,-.194],[.125,1.263,-.152],.010,.009);
   torso.beam(0xc3a170,[.104,1.260,-.164],[.111,1.236,-.170],.009);
   pelvisArt.add(trouserSeat,pants,0,.990,0);
   // Bound opening, wind flap and a diagonally cut chest pocket on the field smock.
-  torso.beam(0x626958,[.008,1.503,-.078],[.008,1.435,-.135],.009,.006);
-  torso.beam(0x6e735e,[.008,1.435,-.135],[.011,1.330,-.146],.010,.006);
-  torso.beam(0x999780,[.011,1.330,-.146],[.012,1.103,-.116],.009,.008);
+  torso.beam(binding,[.008,1.503,-.078],[.008,1.435,-.135],.009,.006);
+  torso.beam(binding,[.008,1.435,-.135],[.011,1.330,-.146],.010,.006);
+  torso.beam(binding,[.011,1.330,-.146],[.012,1.103,-.116],.009,.008);
   for(const side of [-1,1]) {
-    torso.add(pocket,0xd4c6a5,side*.076,1.204,-.157,.116,.099,.052,.055,side*-.30);
-    torso.add(pocket,0xa49a7b,side*.076,1.236,-.170,.119,.038,.049,.055,side*-.30);
+    torso.add(pocket,coat,side*.076,1.204,-.157,.116,.099,.052,.055,side*-.30);
+    torso.add(pocket,shoulder,side*.076,1.236,-.170,.119,.038,.049,.055,side*-.30);
     torso.beam(binding,[side*.024,1.411,-.175],[side*.124,1.391,-.139],.008,.008);
     torso.beam(0x8b8775,[side*.033,1.408,-.176],[side*.037,1.388,-.181],.008);
     // Raised shoulder yoke follows the sloping clavicle into the sleeve cap.
-    torso.beam(0x929782,[side*.083,1.497,.054],[side*.185,1.455,.082],.009,.011);
+    torso.beam(shoulder,[side*.083,1.497,.054],[side*.185,1.455,.082],.016,.016);
+    // Dark padded straps hug the shoulders and join at the chest buckle.
+    const strap=[[.109,1.433,.156],[.142,1.498,.067],[.142,1.509,-.056],
+      [.125,1.421,-.151],[.128,1.311,-.144],[.170,1.210,-.108]];
+    for(let i=1;i<strap.length;i++){
+      const [x,y,z]=strap[i-1],[u,v,w]=strap[i];
+      torso.beam(binding,[side*x,y,z],[side*u,v,w],.045,.019);
+    }
+    torso.beam(trim,[side*.125,1.419,-.162],[side*.125,1.392,-.163],.015,.010);
+    torso.beam(binding,[side*.126,1.365,-.162],[0,1.365,-.195],.017,.012);
+    torso.add(cube,0x465754,side*.121,1.357,-.165,.055,.032,.020,0,-side*.2);
   }
+  torso.add(cube,0x405257,0,1.365,-.201,.061,.029,.023);
+  torso.add(cube,trim,.008,1.365,-.214,.012,.018,.006);
 
   // Fitted balaclava, wraparound lens and a low-profile crown over the occiput.
-  const faceY=1.660, fabric=[0xdadcc9,0xe3d6b9,0xcfdcca,0xdacfb9][identity];
+  const faceY=1.660, fabric=[0xabb6c4,0x91adab,0xa4aac4,0x87b4b7][identity];
   headArt.add(hood,fabric,0,faceY,-.005,.94,1.04,.94);
-  headArt.add(maskPanel,0x5b665d,0,faceY,-.008);
+  headArt.add(maskPanel,0x48595d,0,faceY,-.008);
   headArt.add(visorRim,0x272c29,0,faceY,-.005,.96,1.05,.98);
   const lens=new THREE.Mesh(visorLens.clone(),visorMaterials[identity]);
   lens.scale.set(.96,1.05,.98);lens.position.set(0,faceY,-.005);headOrigin.add(lens);
-  headArt.add(capCrown,0xc0c3aa,0,1.718,.009,1.035,1,1.02);
-  headArt.add(round,0x51574d,0,1.722,-.087,.110,.009,.087,-.064);
+  headArt.add(capCrown,0xffc068,0,1.718,.009,1.035,1,1.02);
+  headArt.add(round,binding,0,1.722,-.087,.110,.009,.087,-.064);
   for(const side of [-1,1]) {
     headArt.beam(0x424b43,[side*.119,1.699,-.030],[side*.105,1.693,.075],.015,.022);
-    headArt.add(round,0x696e61,side*.107,1.680,.031,.015,.032,.027);
+    headArt.add(detailRound,0x696e61,side*.107,1.680,.031,.015,.032,.027);
     headArt.beam(0x687160,[side*.100,1.694,.057],[side*.071,1.592,-.034],.011,.012);
     headArt.beam(0x7b8377,[side*.031,1.648,-.152],[side*.083,1.637,-.102],.007,.005);
     for(let i=0;i<3;i++)headArt.beam(0x303c37,[side*.038,1.629-.009*i,-.141+i*.003],[side*.080,1.636-.010*i,-.109+i*.002],.005,.006);
   }
 
+  for(const side of [-1,1]){
+    headArt.beam(binding,[0,1.728,.139],[side*.074,1.728,.114],.018,.010);
+    headArt.beam(binding,[side*.074,1.728,.114],[side*.116,1.729,.056],.018,.010);
+  }
+  headArt.add(cube,trim,0,1.728,.144,.041,.022,.008);
+  headArt.add(cube,binding,0,1.728,.150,.026,.010,.006);
+
   // The loaded back panel sits close over the shoulder blades. A gusset and
   // compression bands break the silhouette at the sides while leaving the front clear.
-  torso.add(fieldPack,0xf2ead9,0,1.317,.171,1.01,1.00,.86,-.07);
-  torso.add(fieldPack,0xe0d8c5,0,1.264,.220,.85,.63,.58,-.05);
+  torso.add(fieldPack,canvas,0,1.317,.171,1.01,1.00,.86,-.07);
+  torso.add(fieldPack,0xfbaa5f,0,1.264,.220,.85,.63,.58,-.05);
   for(const side of [-1,1]) {
-    torso.add(pocket,0xd2c7a7,side*.143,1.222,.170,.077,.135,.113,.09,side*.11,.04*side);
+    torso.add(pocket,0x53797d,side*.143,1.222,.170,.077,.135,.113,.09,side*.11,.04*side);
     for(const y of [1.243,1.388]) {
       torso.beam(binding,[side*.153,y,.182],[side*.115,y-.018,.247],.018,.012);
-      torso.add(cube,0x5a594b,side*.140,y-.010,.211,.025,.023,.015,.05,side*.6);
+      torso.add(cube,0x365052,side*.140,y-.010,.211,.025,.023,.015,.05,side*.6);
     }
   }
   // Zipper tape follows the curved pocket instead of painting over an edge.
-  const zip=[[-.119,1.208,.242],[-.125,1.298,.257],[-.116,1.342,.257],[-.091,1.369,.261],
-    [-.045,1.384,.257],[.045,1.384,.257],[.091,1.369,.261],[.116,1.342,.257],[.125,1.298,.257],[.119,1.208,.242]];
-  for(let i=1;i<zip.length;i++)torso.beam(0x625c49,zip[i-1],zip[i],.009,.008);
-  torso.beam(0xa3997f,[-.088,1.368,.267],[-.094,1.334,.271],.009,.006);
+  const zip=[[-.119,1.208,.262],[-.118,1.298,.257],[-.115,1.342,.249],[-.091,1.369,.251],
+    [-.045,1.384,.251],[.045,1.384,.251],[.091,1.369,.251],[.115,1.342,.249],[.118,1.298,.257],[.119,1.208,.262]];
+  for(let i=1;i<zip.length;i++)torso.beam(binding,zip[i-1],zip[i],.009,.008);
+  torso.beam(trim,[-.101,1.357,.257],[-.103,1.324,.270],.009,.006);
   for(const y of [1.210,1.239]){
-    torso.beam(0x94866a,[-.091,y+.003,.260],[0,y,.273],.012,.009);
-    torso.beam(0x94866a,[0,y,.273],[.091,y+.003,.260],.012,.009);
+    torso.add(cube,0x513e29,0,y,.275,.182,.014,.009);
     for(const x of [-.061,-.023,.023,.061])
-      torso.add(cube,0x615f4d,x,y,.274-.013*Math.abs(x)/.091,.004,.014,.007);
+      torso.add(cube,0xde9a4b,x,y,.280,.004,.014,.004);
   }
+  // Webbing down the lid with a pair of contrasting quick-release tabs.
+  for(const side of [-1,1]){
+    const x=side*.080;
+    torso.beam(binding,[x,1.492,.212],[x,1.422,.240],.026,.013);
+    torso.beam(binding,[x,1.422,.240],[x,1.347,.264],.026,.013);
+    torso.add(cube,0x425357,x,1.404,.253,.045,.050,.020,-.26);
+    torso.add(cube,trim,x,1.407,.264,.030,.011,.006,-.26);
+    torso.beam(binding,[side*.112,1.405,.252],[side*.144,1.388,.169],.015,.012);
+  }
+  // Sewn ridge patch on the outer pouch.
+  torso.add(cube,binding,0,1.313,.273,.102,.064,.008,-.16);
+  torso.beam(0xffe5a6,[-.038,1.299,.281],[-.011,1.330,.276],.009,.005);
+  torso.beam(0xffe5a6,[-.011,1.330,.276],[.017,1.299,.281],.009,.005);
+  torso.beam(0xffe5a6,[.017,1.299,.281],[.029,1.314,.279],.009,.005);
+  torso.add(detailRound,0xe89b40,.026,1.329,.276,.009,.009,.004);
   torso.beam(binding,[-.039,1.486,.155],[-.022,1.513,.169],.012);
   torso.beam(binding,[-.022,1.513,.169],[.034,1.513,.172],.012);
   torso.beam(binding,[.034,1.513,.172],[.049,1.487,.159],.012);
@@ -1082,49 +1127,48 @@ function hiker(scene,id,tint,material,uniform,visorMaterials,shadowMap,name,appe
   for(const {side,leg,knee,ankle,arm,forearm} of limbs) {
     const pant=new Batch(true);
     pant.add(trousers,pants,0,0,0);
-    pant.add(pocket,0xc5c8b1,side*.090,-.207,.011,.052,.144,.130,.10,side*.09);
-    pant.beam(0x7b806b,[side*.117,-.151,-.046],[side*.116,-.157,.062],.012);
+    pant.add(pocket,0x556877,side*.090,-.207,.011,.052,.144,.130,.10,side*.09);
+    pant.beam(binding,[side*.117,-.151,-.046],[side*.116,-.157,.062],.012);
     jointGarment(pant,uniform,leg,knee,.085);
 
     const jacket=new Batch(true);
     jacket.add(sleeve,coat,0,0,0,.91,1,.94);
-    jacket.add(pocket,0xc6c6af,side*.075,-.131,.004,.033,.096,.090,.12);
-    jacket.add(cube,0x706f58,side*.090,-.117,.002,.010,.034,.064,.16);
-    jacket.add(cube,0x969279,side*.096,-.119,.002,.005,.009,.049,.16);
+    jacket.add(pocket,shoulder,side*.075,-.131,.004,.033,.096,.090,.12);
+    jacket.add(cube,binding,side*.090,-.117,.002,.010,.034,.064,.16);
+    jacket.add(cube,trim,side*.096,-.119,.002,.005,.009,.049,.16);
+    jacket.add(sleeveBand,shoulder,0,-.182,0,.078,.050,.079,-.11);
+    jacket.add(sleeveBand,trim,0,-.169,-.002,.080,.012,.081,-.11);
     jointGarment(jacket,uniform,arm,forearm,.074);
 
     const glove=new Batch(true);
-    glove.add(trunk,0x5f6255,0,-.215,0,.048,.047,.048);
-    glove.add(round,0x605c4b,0,-.254,.002,.040,.055,.035);
-    glove.add(round,0x48483d,side*.007,-.245,.014,.032,.039,.025);
+    glove.add(trunk,0x303a40,0,-.215,0,.048,.047,.048);
+    glove.add(round,0x333d43,0,-.254,.002,.040,.055,.035);
+    glove.add(detailRound,0x243034,side*.007,-.245,.014,.032,.039,.025);
     for(let i=0;i<4;i++) {
       const dx=side*(i-1.5)*.016;
-      glove.add(round,0x575446,dx,-.286+.005*Math.abs(i-1),-.012,.010,.026-.002*Math.abs(i-1),.013,-.58);
-      glove.add(round,0x494b40,dx,-.294+.005*Math.abs(i-1),-.026,.009,.012,.013);
+      glove.add(detailRound,0x424b4e,dx,-.286+.005*Math.abs(i-1),-.012,.010,.026-.002*Math.abs(i-1),.013,-.58);
+      glove.add(detailRound,0x212c33,dx,-.294+.005*Math.abs(i-1),-.026,.009,.012,.013);
     }
-    glove.add(round,0x66614e,-side*.030,-.265,-.025,.017,.031,.018,-.56,0,side*.35);
+    glove.add(detailRound,0x394345,-side*.030,-.265,-.025,.017,.031,.018,-.56,0,side*.35);
     glove.mesh(forearm,uniform);
 
     const boot=new Batch(true);
-    boot.add(bootSole,0x353934,0,0,0,.83,1,.90);
-    boot.add(bootUpper,0xe4d9c5,0,0,0,.83,1,.90);
-    boot.add(round,0x5d6358,0,.051,.016,.059,.061,.056);
-    boot.add(round,0x78705a,0,.021,-.040,.049,.066,.032,-.40);
-    boot.beam(binding,[0,.020,.066],[0,.105,.060],.023,.009);
+    boot.add(bootSole,0x181d20,0,0,0,.83,1,.90);
+    boot.add(bootUpper,0x806c62,0,0,0,.83,1,.90);
+    boot.add(round,0x353c3a,0,.051,.016,.059,.061,.056);
+    boot.add(round,0x3a413e,0,.021,-.040,.049,.066,.032,-.40);
+    boot.beam(trim,[0,.020,.066],[0,.105,.060],.023,.009);
     for(const edge of [-1,1]){
-      boot.beam(0x645d4e,[edge*.068,-.067,-.120],[edge*.060,.035,-.014],.011,.010);
-      boot.beam(0x766c56,[edge*.061,.035,-.022],[edge*.062,.050,.040],.010,.011);
+      boot.beam(0x575043,[edge*.068,-.067,-.120],[edge*.060,.035,-.014],.011,.010);
+      boot.beam(0x78614b,[edge*.061,.035,-.022],[edge*.062,.050,.040],.010,.011);
       for(let i=0;i<4;i++){
         const z=-.105+i*.019,y=-.008+i*.016;
-        boot.beam(0x454438,[edge*.032,y,z],[-edge*.032,y+.011,z+.015],.005);
+        boot.beam(0xbd985e,[edge*.032,y,z],[-edge*.032,y+.011,z+.015],.005);
       }
     }
-    for(const z of [-.150,-.111,-.076,.025,.054])boot.add(cube,0x41443a,0,-.119,z,.114,.012,.016);
+    for(const z of [-.150,-.111,-.076,.025,.054])boot.add(cube,0x252829,0,-.119,z,.114,.012,.016);
     boot.mesh(ankle,uniform);
   }
-  rig.tools=carriedEquipment(upper,scene,Batch);
-  rig.tools.push(...arcadeMeleeEquipment(limbs[1].forearm,Batch));
-  return finishAvatar(scene,rig,material,shadowMap,name);
 }
 
 function finishAvatar(scene,rig,material,shadowMap,name){

@@ -274,15 +274,24 @@ async function serve(request, response) {
     }
   }
   try {
-    const metadata = await stat(file);
+    const metadata = await stat(file, { bigint: true });
     if (!metadata.isFile()) {
       response.writeHead(404).end();
       return;
     }
+    // Revalidate even unversioned URLs on every visit. A weak validator from
+    // the existing stat covers edits and replacements without reading the file.
+    const tag = `"${metadata.ino}-${metadata.size}-${metadata.mtimeNs}-${metadata.ctimeNs}"`;
+    const headers = { 'Cache-Control': 'no-cache', ETag: 'W/' + tag };
+    const match = request.headers['if-none-match'];
+    if (match === '*' || match?.split(',').some(value => value.trim().replace(/^W\//, '') === tag)) {
+      response.writeHead(304, headers).end();
+      return;
+    }
     response.writeHead(200, {
+      ...headers,
       'Content-Type': types[extname(file)] || 'application/octet-stream',
-      'Content-Length': metadata.size,
-      'Cache-Control': 'no-cache',
+      'Content-Length': String(metadata.size),
       'X-Content-Type-Options': 'nosniff',
     });
     if (request.method === 'HEAD') response.end();

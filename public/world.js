@@ -351,6 +351,7 @@ const JUMP_SPEED = 7.1;
 const JUMP_PUSH = 3.5; // m/s available for a directional jump from rest
 const AIR_SPEED = 1.4; // m/s along a new direction, independent of sprint
 const AIR_ACCELERATION = 4; // m/s²
+const AIR_BRAKING = 28; // m/s² against existing momentum
 const OLLIE_SPEED = 5.4;
 
 const obstacles = [...MAP.rocks, ...MAP.trees, ...BREAKABLES].map(prop => ({
@@ -478,10 +479,12 @@ export function stepPlayer(state, input, dt, hp, world, options={}) {
         const push=Math.max(0,Math.min(speed,JUMP_PUSH)*strength-carried);
         vx+=dx*push;vz+=dz*push;
       }else{
-        // Only accelerate along the requested direction. A strafe can
-        // bend the path without building speed by rotating the input.
+        // Brake only the velocity opposing the input. If it reaches zero
+        // mid-tick, use normal air acceleration for the remaining time.
         const along=vx*dx+vz*dz;
-        const add=Math.min(AIR_ACCELERATION*strength*dt,AIR_SPEED*strength-along);
+        const brakeTime=along<0 ? Math.min(dt,-along/(AIR_BRAKING*strength)) : 0;
+        const change=strength*(AIR_BRAKING*brakeTime+AIR_ACCELERATION*(dt-brakeTime));
+        const add=Math.min(change,AIR_SPEED*strength-along);
         if(add>0){
           vx+=dx*add;vz+=dz*add;
           const limit=Math.max(carried,AIR_SPEED*strength);

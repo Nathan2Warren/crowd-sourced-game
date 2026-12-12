@@ -15,7 +15,11 @@ for(const sprint of [false,true]){
     close(speed(diagonal),speed(straight));
     assert(speed(straight)<=top);
   }
+  assert(straight.vx>top*.95,'get up to pace within three walking or five sprinting ticks');
+  straight=step(straight,{x:1,sprint});
+  diagonal=step(diagonal,{x:1,z:1,sprint});
   close(straight.vx,top);
+  close(speed(diagonal),top);
   let stop=straight,reverse=straight;
   for(let tick=0;tick<(sprint?3:2);tick++){
     stop=step(stop);

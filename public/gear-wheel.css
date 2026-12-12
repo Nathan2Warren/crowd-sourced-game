@@ -1,0 +1,46 @@
+#gear-wheel {
+  --diameter:min(560px,92vw,78dvh);
+  --equipped:#8ce2d5;
+  --highlight:#ffd182;
+  position:fixed; inset:0; z-index:40; cursor:none; user-select:none;
+  color:#f5f6eb; font-family:system-ui,sans-serif;
+  background:radial-gradient(circle,#09131f22,#08111a91);
+}
+#gear-wheel.use-cursor {cursor:default}
+#gear-wheel.use-cursor .wheel-pointer {display:none}
+#gear-wheel:not([hidden]) {display:grid;place-items:center}
+body:has(#gear-wheel:not([hidden])) #play-reticle {visibility:hidden}
+.wheel-face {
+  width:var(--diameter);height:var(--diameter);position:relative;
+  display:grid;place-items:center;text-align:center;container-type:inline-size;
+  filter:drop-shadow(0 8px 23px #02081094);
+}
+.wheel-face svg {width:100%;height:100%;position:absolute;inset:0;text-anchor:middle}
+.wheel-sector {color:#f2f6f6;fill:currentColor}
+.sector-bg {fill:#121f29ed;stroke:#a9c4d42b}
+.sector-edge {fill:none;stroke:#b6d3e060;stroke-width:3}
+.sector-key {fill:#adbfcb;font-size:14px;font-weight:650}
+.sector-name {font-size:15px;font-weight:650;letter-spacing:.02em}
+.wheel-sector.equipped {color:var(--equipped)}
+.equipped .sector-bg {fill:#193a41f7}
+.equipped .sector-edge {stroke:var(--equipped);stroke-width:6}
+.wheel-sector.picked {color:#15202b}
+.picked .sector-bg {fill:var(--highlight)}
+.picked .sector-edge {stroke:#ffedc5;stroke-width:6}
+.picked .sector-key {fill:#563e1c}
+.wheel-hub {
+  position:relative; width:40%; aspect-ratio:1; padding:5% 3%; border-radius:50%;
+  background:#0c1822fa; border:1px solid #63818d; box-shadow:0 0 0 4px #0b131cbd;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1.5cqw;
+}
+.wheel-hub span {font-size:2.1cqw;text-transform:uppercase;letter-spacing:.16em;font-weight:700;color:var(--equipped)}
+.wheel-face:has(.picked) .wheel-hub span {color:var(--highlight)}
+.wheel-hub strong {font-size:4cqw;line-height:1.13;text-wrap:balance}
+.wheel-hub small {font-size:2.35cqw;color:#bdcdda}
+.wheel-pointer {fill:white;stroke:#172029;stroke-width:2.5;pointer-events:none}
+.wheel-actions {
+  position:absolute;top:calc(50% + var(--diameter) / 2 + 6px);
+  display:flex;gap:18px;font-size:13px;font-weight:600;text-shadow:0 1px 3px #061017;
+}
+.wheel-actions kbd {font-size:12px;background:#13212cdb;border-color:#ecf7ffc2}
+@media(max-height:340px){.wheel-actions{top:calc(50% + var(--diameter) / 2)}}

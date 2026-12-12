@@ -66,6 +66,7 @@ import { createGameAudio } from './game-audio.js';
 import {firearmSpecs} from './rounds.js';
 import {arcadeMolotov} from './arcade-molotov.js';
 import {flameProjector} from './fire-sites.js';
+import {createGearWheel} from './gear-wheel.js';
 const equipmentSpecs={...firearmSpecs,4:launcherSpec,5:flameProjector,6:arcadeMolotov,...meleeItems};
 import {seatVehicle,seatChoices} from './seat-selection.js';
 import { onBeach, beach, courts } from './beach-layout.js';
@@ -92,6 +93,7 @@ const damageEdges=shotDamageVignette(byId('damage-edges'));
 const canvas = byId('game');
 const lighting=byId('lighting-choice');
 const costume=byId('parade-costume');
+const gearWheel=createGearWheel(byId('gear-wheel'),equipmentSpecs);
 try{costume.checked=localStorage.getItem('goy-theft-auto.paradeCostume')==='on';}catch{}
 costume.onchange=()=>{
   try{localStorage.setItem('goy-theft-auto.paradeCostume',costume.checked?'on':'off');}catch{}
@@ -359,6 +361,7 @@ const touch=createTouchControls(canvas,{
 const down=code=>held.has(code)||touch.down(code);
 function clearInput() {
   touch.reset();touchSprint=false;queuedScuba=queuedRefuel=false;
+  gearWheel.hide();
   queuedHorn=queuedBomb=queuedMissile=false;
   stickY=0;byId('flight-cursor').style.transform='';
   handleCase=false;
@@ -372,6 +375,30 @@ function clearInput() {
   queuedFlip = queuedJump = queuedInteract = queuedReload = queuedFire = mouseFire = false;
 }
 function stopLook() { lastPointer = null; edgeYaw = 0; edgePitch = 0; }
+function wheelAvailable(){return canHandleGear() && !activeCast(vitals.fishing);}
+function closeWheel(slot=0){
+  gearWheel.hide();
+  stopLook();
+  if(slot && wheelAvailable())pressAction('Digit'+slot);
+}
+window.addEventListener('keyup',e=>{
+  if(e.code!=='KeyB' || !gearWheel.open)return;
+  const action=gearWheel.release(e.timeStamp,locked());
+  if(action!=='browse')closeWheel(action==='equip' ? gearWheel.choice : 0);
+});
+// Captured mouse events target the canvas even when the wheel covers it.
+window.addEventListener('pointermove',e=>{
+  if(!gearWheel.open || e.pointerType==='touch')return;
+  e.stopPropagation();
+  gearWheel.move(e,locked());
+},true);
+window.addEventListener('mousedown',e=>{
+  if(!gearWheel.open)return;
+  e.preventDefault();
+  e.stopPropagation();
+  closeWheel(e.button===0 ? gearWheel.click(e,locked()) : 0);
+},true);
+window.addEventListener('resize',()=>{if(gearWheel.open)closeWheel();});
 function releaseLook(){
   lookPaused=true;
   canvas.classList.add('look-paused');
@@ -380,6 +407,7 @@ function releaseLook(){
 }
 document.addEventListener('pointerlockchange',()=>{
   canvas.classList.toggle('captured',locked());
+  if(!locked() && gearWheel.open){closeWheel();return;}
   if(locked()){lookPaused=false;canvas.classList.remove('look-paused');stopLook();}
   else if(handingMouseToTouch){
     handingMouseToTouch=false;
@@ -424,6 +452,16 @@ byId('close-guide').onclick = () => setGuide(false);
 window.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if(elevator.open){if(e.code==='Escape' || e.code==='KeyE'){e.preventDefault();if(!e.repeat)elevator.close();}return;}
+  if(gearWheel.open){
+    const slot=equipmentKeys.indexOf(e.code)+1;
+    if(slot || ['KeyB','Escape','Enter'].includes(e.code)){
+      e.preventDefault();
+      if(!e.repeat)closeWheel(e.code==='Enter' ? gearWheel.choice : slot);
+      return;
+    }
+    if(['Tab','KeyO','KeyQ','Digit0'].includes(e.code))closeWheel();
+    else if(!['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))return;
+  }
   if(byId('casino-dialog').open)return;
   for(const dialog of [bankDialog,vaultDialog])if(dialog.open){
     if(e.code==='KeyE' || e.code==='Escape'){
@@ -468,6 +506,16 @@ window.addEventListener('keydown', e => {
   if (!byId('guide').hidden || !controls.has(e.code) || e.target.closest?.('button, select')) return;
   if(e.code==='KeyV' && !drivenRoad(world,id))return;
   e.preventDefault();
+  if(e.code==='KeyB' && !jetPilot()){
+    if(!e.repeat && wheelAvailable() && scoreboard.hidden && !down('KeyO')){
+      stopLook();
+      pressedAim=null;
+      queuedFire=mouseFire=false;
+      releaseSwimTrigger=!!down('KeyF');
+      gearWheel.show(weapon,e.timeStamp,manualHolster);
+    }
+    return;
+  }
   held.add(e.code);
   if(!e.repeat)pressAction(e.code);
 });
@@ -729,6 +777,7 @@ canvas.addEventListener('pointermove', e => {
   edgePitch = -edgeRate(y - rect.top, rect.height) * 0.65;
 });
 canvas.addEventListener('wheel', e => {
+  if(gearWheel.open){e.preventDefault();return;}
   e.preventDefault();
   camera.distance = clamp(camera.distance + e.deltaY * 0.006, 2.6, 8.5);
 }, { passive: false });
@@ -878,6 +927,7 @@ function connect() {
       const corrected = atTable() || vitals.clubSince!=null || isPilot() || isDriving() || gunner || vitals.dead || vitals.fall ? authoritative : pending.reduce(
         (state, cmd) => stepPlayer(state, cmd, step, world.hp, world), authoritative);
       self = corrected;
+      if(gearWheel.open && !wheelAvailable())closeWheel();
       const shots=readShots(world.shots);
       for(const e of world.doors?.glassSounds??[])if(e.seq>lastGlass)scene.glassBurst(e);
       lastGlass=world.doors?.glassSeq??0;

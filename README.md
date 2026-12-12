@@ -12,6 +12,10 @@ Render's free PostgreSQL plan expires after 30 days and has no backups. Upgrade 
 
 Run `TEST_DATABASE_URL=postgres://... node --test test/player-accounts.mjs` against a disposable PostgreSQL database to exercise registration, password and Google account logic, signed-in WebSocket identity, saved play time, and logout. The Google test uses a simulated verified token; finish setup with a real Google sign-in on the public origin.
 
+### Equipment wheel
+
+Hold **B**, flick toward an item and release to equip it. For a slower choice, tap **B** and click an item or press **1–8**. Press **Esc** or right-click to cancel. The wheel is available when you can switch gear. Jet pilots keep their existing **B** control.
+
 ### Supply run
 
 Every expedition starts a shared three-case delivery. The amber route on the map points to your next vehicle or stop. One hiker can handle every leg, or a driver and pilot can split the work.

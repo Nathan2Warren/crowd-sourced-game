@@ -77,8 +77,8 @@ export function flightRounds(scene) {
         }
       }
       pose.quaternion.setFromUnitVectors(up,direction);
-      const length=r.weapon==='turret'?.26:r.weapon===2?.16:.202;
-      const radius=r.weapon==='turret'?.031:.025;
+      const length=r.weapon==='turret'?.1:r.weapon===2?.06:.076;
+      const radius=r.weapon==='turret'?.012:.0095;
       pose.scale.set(radius,length,radius);pose.updateMatrix();mesh.setMatrixAt(i,pose.matrix);
     }
     for(const [id,offset] of offsets)if(offset.frame!==frame)offsets.delete(id);

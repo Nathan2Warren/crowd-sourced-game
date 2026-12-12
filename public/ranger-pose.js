@@ -207,19 +207,27 @@ export function poseRig(avatar,state,dt,seated=null,station=null,doors,tick) {
   const stationYaw=station?.kind==='tank'?station.roofYaw:station?.turretYaw;
   const stationPitch=station?.kind==='tank'?station.roofPitch:station?.turretPitch;
   const yaw=station ? -stationYaw : -(Number.isFinite(state.yaw)?state.yaw:0);
-  const delta=Math.atan2(Math.sin(yaw-avatar.root.rotation.y),Math.cos(yaw-avatar.root.rotation.y));
-  avatar.root.rotation.y = station ? yaw : seated ? -seated.yaw : gait ? gait.yaw : avatar.root.rotation.y+delta*(1-Math.exp(-dt*19));
+  let heading;
+  if(station)heading=yaw;
+  else if(seated)heading=-seated.yaw;
+  else if(gait)heading=gait.yaw;
+  else {
+    const previous=avatar.root.rotation.y;
+    const delta=Math.atan2(Math.sin(yaw-previous),Math.cos(yaw-previous));
+    heading=previous+delta*(1-Math.exp(-dt*19));
+  }
   const ride=helm ? seated : (seated || station)?.suspension;
   const deltaHeading=station ? stationYaw-station.yaw : 0;
-  avatar.root.rotation.order='YXZ';
-  avatar.root.rotation.x=ride ? ride.pitch*Math.cos(deltaHeading)+ride.roll*Math.sin(deltaHeading) : 0;
-  avatar.root.rotation.z=ride ? ride.roll*Math.cos(deltaHeading)-ride.pitch*Math.sin(deltaHeading) : 0;
+  // A Three.js Euler write recomputes the quaternion. Set all axes at once.
+  avatar.root.rotation.set(
+    ride ? ride.pitch*Math.cos(deltaHeading)+ride.roll*Math.sin(deltaHeading) : 0,
+    heading,
+    ride ? ride.roll*Math.cos(deltaHeading)-ride.pitch*Math.sin(deltaHeading) : 0,'YXZ');
   avatar.body.position.set(gait?.pelvisX ?? 0,gait?.pelvisY ?? 0,gait?.pelvisZ ?? 0);
-  avatar.spine.rotation.set(gait ? -.048-.065*weight-.095*run+.009*breathe-gait.brace : 0,
+  const low=gait?.crouch??0;
+  avatar.spine.rotation.set(gait ? -.048-.065*weight-.095*run+.009*breathe-gait.brace-low*(.35-.025*weight) : 0,
     gait ? .065*(1-weight)+gait.twist+swing*(.056+.082*run)*weight : 0,
     gait ? gait.bank-roll-.026*(1-weight) : 0,'YXZ');
-  const low=gait?.crouch??0;
-  avatar.spine.rotation.x-=low*(.35-.025*weight);
   // Neck counter-rotation steadies the gaze above the shoulders through each
   // foot strike and lets the head lead the torso into a change of direction.
   avatar.head.position.set(0,1.525,0);
@@ -355,16 +363,18 @@ export function poseRig(avatar,state,dt,seated=null,station=null,doors,tick) {
       const hipBend=Math.acos(clamp((.405**2+distance**2-.395**2)/(.81*distance),-1,1));
       leg.rotation.set(Math.atan2(-forward,vertical)+hipBend,0,Math.atan2(lateral,down),'ZXY');
       knee.rotation.x=-Math.acos(clamp((distance**2-.405**2-.395**2)/(2*.405*.395),-1,1));
-      ankle.rotation.x=(foot.floorPitch??0)+(foot.planted?foot.pitch*.25:foot.pitch)-leg.rotation.x-knee.rotation.x;
-      ankle.rotation.z=-leg.rotation.z;
+      ankle.rotation.set((foot.floorPitch??0)+(foot.planted?foot.pitch*.25:foot.pitch)-leg.rotation.x-knee.rotation.x,
+        ankle.rotation.y,-leg.rotation.z);
     } else {
       leg.rotation.set(station ? .08 : seated ? 1.36 : airborne ? .20*side : .14,0,0,'ZXY');
       knee.rotation.x=station ? -.15 : seated ? -1.3 : airborne ? -.65 : -.23;
       ankle.rotation.set(0,0,0);
       if(cabin)seatRoadLeg(avatar,limb,cabin);
     }
-    arm.rotation.x=station ? .64-.34*stationPitch : seated ? 1.04 : side===1 ? .77 : bloom ? .62 : airborne ? -.42 : side*swing*.62;
-    arm.rotation.z=side*(station ? -.08 : seated ? -.12 : open ? 2.45 : state.parachute ? 1.1 : side===1 ? .26 : airborne?.20:.065);
+    arm.rotation.set(
+      station ? .64-.34*stationPitch : seated ? 1.04 : side===1 ? .77 : bloom ? .62 : airborne ? -.42 : side*swing*.62,
+      arm.rotation.y,
+      side*(station ? -.08 : seated ? -.12 : open ? 2.45 : state.parachute ? 1.1 : side===1 ? .26 : airborne?.20:.065));
     forearm.rotation.set(0,0,0);
     if (fall) {
       leg.rotation.set((side < 0 ? -.16 : -.32)*collapse + side*.34*flail,0,side*.24*collapse,'ZXY');

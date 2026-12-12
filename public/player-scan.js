@@ -1,5 +1,6 @@
 import {Skeleton, SkinnedMesh, Sphere, Vector3} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {CITY} from './world.js';
 
 export async function loadCharacterScan(loader,url) {
@@ -32,6 +33,19 @@ export function fitCharacterScan(rig,meshes,name,receiveShadow=false) {
   }
 }
 
+// The fitted player scans can have a separate mesh for each garment even
+// when all parts use the same skin and material. Batch once per template.
+export function batchScanParts(parts){
+  const first=parts[0];
+  if(parts.length<2 || !parts.every(part=>part.material===first.material &&
+    part.skeleton===first.skeleton && part.bindMatrix.equals(first.bindMatrix) &&
+    !part.morphTargetInfluences && !part.geometry.groups.length))return parts;
+  const geometry=mergeGeometries(parts.map(part=>part.geometry));
+  if(!geometry)return parts;
+  geometry.userData.sharedFieldKit=true;
+  return [{geometry,material:first.material,skeleton:first.skeleton,bindMatrix:first.bindMatrix}];
+}
+
 const templates = new Map(), pending = new Map();
 const files = {mike:'./mike-alger.glb',pink:'./pink-girl.glb',army:'./army-man-fitted.glb'};
 export function preloadPlayerScan() {
@@ -45,7 +59,7 @@ export function preloadPlayerScan() {
         models.push(node);
       }});
       if (!models.length) throw new Error('Missing player skin');
-      templates.set(kind,models);
+      templates.set(kind,batchScanParts(models));
     }).catch(error => console.warn(kind+' player skin unavailable; showing field kit.', error)));
   }
 }

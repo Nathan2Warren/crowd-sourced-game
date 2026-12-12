@@ -94,6 +94,7 @@ const canvas = byId('game');
 const lighting=byId('lighting-choice');
 const costume=byId('parade-costume');
 const gearWheel=createGearWheel(byId('gear-wheel'),equipmentSpecs);
+byId('guide').querySelector('.guide-heading').after(byId('gear-help'));
 try{costume.checked=localStorage.getItem('goy-theft-auto.paradeCostume')==='on';}catch{}
 costume.onchange=()=>{
   try{localStorage.setItem('goy-theft-auto.paradeCostume',costume.checked?'on':'off');}catch{}
@@ -507,7 +508,7 @@ window.addEventListener('keydown', e => {
   if(e.code==='KeyV' && !drivenRoad(world,id))return;
   e.preventDefault();
   if(e.code==='KeyB' && !jetPilot()){
-    if(!e.repeat && wheelAvailable() && scoreboard.hidden && !down('KeyO')){
+    if(!e.repeat && (e.target===canvas || e.target===document.body) && wheelAvailable() && scoreboard.hidden && !down('KeyO')){
       stopLook();
       pressedAim=null;
       queuedFire=mouseFire=false;

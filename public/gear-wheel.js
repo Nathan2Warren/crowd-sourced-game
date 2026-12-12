@@ -100,8 +100,9 @@ export function createGearWheel(root, equipment) {
     if (slot !== hovered) highlight(slot);
     // Keep the direction indicator clear of the glyphs even on a short flick.
     if (slot && !cursor) {
-      marker.setAttribute('cx', 130 * x / Math.hypot(x, y));
-      marker.setAttribute('cy', 130 * y / Math.hypot(x, y));
+      const radius = 130 / Math.min(distance, limit);
+      marker.setAttribute('cx', radius * x);
+      marker.setAttribute('cy', radius * y);
     }
   }
 

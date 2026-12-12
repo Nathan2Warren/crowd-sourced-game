@@ -18,3 +18,23 @@ assert.deepEqual(view.sharks,world.sharks);assert.deepEqual(view.doors,world.doo
 const partial=compactAmbientView({npcs:[],boats:[],traffic:[]});
 assert(!Object.hasOwn(partial,'dogs'));
 console.log('Ambient poses stay within 0.5 mm and 0.00005 radians. World state, occupied vehicles, schema and event payloads retain original precision.');
+
+// Visual motion is interpolated on clients, including older text clients.
+// The gameplay state and event cues can alias its source data on the server.
+const prior={x:-1.12345,y:.000314,z:-38.198975,tick:9};
+const effect={id:12003,x:13.124567,y:-.02356,z:1.309283,vx:-34.567834,vy:5.333333,vz:.00021,
+  prior,source:null,age:10,left:56.432123,shooter:4,weapon:1};
+const simple={id:12004,x:0,y:1.11115,z:-8.78923,age:1};
+const busy={...world,bullets:[effect,simple],shots:[{tick:10,from:prior,to:{...simple}}]};
+const saved=structuredClone(busy);
+const packed=compactAmbientView(busy);
+assert.deepEqual(busy,saved);
+assert.deepEqual(packed.shots,saved.shots);
+assert.deepEqual(packed.bullets,[
+  {...effect,x:13.125,y:-.024,z:1.309,vx:-34.568,vy:5.333,vz:0,prior:{...prior,x:-1.123,y:0,z:-38.199}},
+  {...simple,y:1.111,z:-8.789}
+]);
+assert(!Object.hasOwn(partial,'bullets'));
+assert.deepEqual(compactAmbientView({...world,bullets:[]}).bullets,[]);
+assert(JSON.stringify(packed.bullets).length<JSON.stringify(saved.bullets).length);
+console.log('Visual motion reduced to millimetre precision without changing server data, event cues or schema.');

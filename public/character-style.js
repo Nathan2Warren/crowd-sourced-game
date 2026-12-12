@@ -105,7 +105,13 @@ export function styleCharacter(material, kind) {
     const position = nathan ? 'position * vec3(-.01, .01, -.01)' : 'position';
     shader.vertexShader = varying + shader.vertexShader.replace(
       '#include <begin_vertex>', '#include <begin_vertex>\nrest = ' + position + ';');
+    // A faint sky reflection keeps dark fabric legible against asphalt at night.
     shader.fragmentShader = varying + (nathan ? 'uniform sampler2D clubPrint;\n' : '') +
-      shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + outfits[kind]);
+      shader.fragmentShader
+        .replace('#include <color_fragment>', '#include <color_fragment>\n' + outfits[kind])
+        .replace('#include <opaque_fragment>', `
+          float edge = 1. - saturate(dot(geometryNormal, geometryViewDir));
+          outgoingLight += vec3(.016,.028,.044) * edge * edge * edge;
+          #include <opaque_fragment>`);
   };
 }

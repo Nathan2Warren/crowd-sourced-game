@@ -22,5 +22,6 @@ for (const kind of ['mike','pink','nathan','army']) {
   assert.ok(vertex.includes('rest = position;'));
   assert.ok(vertex.indexOf('rest = position;') < vertex.indexOf('#include <skinning_vertex>'));
   assert.match(shader.fragmentShader, /#include <color_fragment>\s+vec3 cloth = diffuseColor.rgb/);
+  assert.ok(shader.fragmentShader.includes('dot(geometryNormal, geometryViewDir)'));
 }
 assert.equal(keys.size, 4, 'each outfit and the original material need distinct shader programs');

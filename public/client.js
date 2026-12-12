@@ -113,7 +113,10 @@ const selector=byId('map-choice');
 const arrival=new URLSearchParams(location.search).get('arrival');
 const chosen=new URLSearchParams(location.search).get('mode');
 const zombies=CITY && chosen===zombieMode;
-const threats=zombies && setupThreats(pauseControls,()=>{
+// Give the dialog a gameplay focus target to restore synchronously on Esc.
+const threats=zombies && setupThreats(()=>{
+  pauseControls();canvas.focus({preventScroll:true});
+},()=>{
   stopLook();lookPaused=false;canvas.classList.remove('look-paused');canvas.focus({preventScroll:true});
 });
 const racing=CITY && chosen===marinaMode;

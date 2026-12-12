@@ -34,6 +34,7 @@ function fillGuide(container) {
       const entry = document.createElement('p');
       const portrait = document.createElement('i');
       portrait.style.backgroundPosition = (-5 - 58 * col) + 'px -' + headTops[row][col] + 'px';
+      if (strain === 'cinder') portrait.style.backgroundPositionX = '-69px';
       portrait.setAttribute('aria-hidden','true');
       const name = document.createElement('b');
       name.textContent = infectedTypes[strain].name;

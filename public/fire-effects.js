@@ -8,7 +8,8 @@ import {groundHeight} from './world.js';
 // All smoke uses the scene's existing bounded billboard pool; flames, the
 // liquid stream, embers, scorch and the flicker light come from flameFx.
 export function districtFireEffects(scene,puff,random){
-  const fx=flameFx(scene,{random,puff}),sheets=fx.tongues(36),actorSheets=fx.tongues(48),scars=burnScars(scene);
+  // Reserve four side flames and three top flames per breakable stack.
+  const fx=flameFx(scene,{random,puff}),sheets=fx.tongues(36),actorSheets=fx.tongues(48+6*7),scars=burnScars(scene);
   const remains=charRemains(scene),floors=new Map();
   // Where the ash lies: the deck or pier top, else the ground under the site.
   function floorOf(site){
@@ -54,10 +55,6 @@ export function districtFireEffects(scene,puff,random){
     const length=Math.hypot(dx,dy,dz);
     if(length<.01)return;
     fx.stream(shot.shooter,shot.from,shot.to,shot.id);
-    // Fuel that lands on open ground keeps burning for a few seconds. This is
-    // display only: the server still applies burns to people and fire sites.
-    const floor=groundHeight(shot.to.x,shot.to.z,shot.to.y+.3);
-    if(Number.isFinite(floor) && shot.to.y-floor<.55 && shot.to.y-floor>-.4)fx.ground(shot.to.x,floor,shot.to.z);
     // Oily black smoke and a few hot wisps roll off the far end of the jet.
     for(let i=0;i<3;i++){
       const t=.74+.2*random();
@@ -81,7 +78,18 @@ export function districtFireEffects(scene,puff,random){
     else puff(at,velocity.clone(),.14,.30,.30,0xff9a45,.75);
   }
   function update(doors,local,dt,tick){
-    focus=local;fx.update(dt);actorSheets.begin();
+    focus=local;fx.update(dt,doors?.groundFires,tick,local);actorSheets.begin();
+    for(const id in doors?.burningStacks){
+      const {x,y,z,height,radius,until}=doors.burningStacks[id];
+      if(tick>=until || (x-local.x)**2+(z-local.z)**2>82*82)continue;
+      // The mesh shrinks toward 78% height as the stack loses health.
+      fx.blaze(actorSheets,x,y+height*.78,z,{width:radius*1.7,height:1+radius*.7});
+      for(let k=0;k<4;k++){
+        const angle=k*Math.PI/2;
+        actorSheets.add(x+Math.cos(angle)*radius*.9,y+.08,z+Math.sin(angle)*radius*.9,
+          radius*.85,height*(.87+.13*Math.sin(fx.time*6+k)),1);
+      }
+    }
     actorDelay-=dt;emitActors=actorDelay<=0;
     if(emitActors)actorDelay=.12;
     for(const g of siteGlows)fx.glow(g.x,g.y,g.z,g.strength);

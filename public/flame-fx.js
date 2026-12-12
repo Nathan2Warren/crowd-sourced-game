@@ -6,7 +6,7 @@ import * as THREE from 'three';
 //   const fx=flameFx(scene,{random,puff});   // puff = missileCloud(...).puff
 //   const layer=fx.tongues(36);              // a camera-facing flame batch
 //   each frame:
-//     fx.update(dt);                         // first: advances streams, embers, patches
+//     fx.update(dt,groundFires,tick,focus);  // first: advances streams, embers, patches
 //     layer.begin(); fx.blaze(layer,x,y,z,{width,height,heat}); layer.finish();
 //     fx.finish(focus);                      // last: picks the flicker light near focus
 //   events:
@@ -283,9 +283,12 @@ function scorchMarks(scene,capacity){
 
 export function flameFx(scene,{random=Math.random,puff=null}={}){
   const clock={value:0};
-  const own=tongueLayer(scene,clock,160),jets=streamMesh(scene,clock,16),sparks=emberPoints(scene,260),scorch=scorchMarks(scene,14);
+  const maxPatches=14;
+  const own=tongueLayer(scene,clock,160),jets=streamMesh(scene,clock,16),sparks=emberPoints(scene,260),scorch=scorchMarks(scene,maxPatches);
   const light=new THREE.PointLight(0xff8a3c,0,15,2);light.name='Fire flicker';scene.add(light);
   const streams=new Map(),patches=[],glows=[];
+  const replicated=[],visible=[];
+  let sharedCount=0;
   const at=new THREE.Vector3(),dir=new THREE.Vector3(),scratch=new THREE.Vector3();
   let time=0,frame=1/60,lightLevel=0;
   function chance(rate){return random()<rate*frame;}
@@ -335,7 +338,7 @@ export function flameFx(scene,{random=Math.random,puff=null}={}){
       near.x+=(x-near.x)*.25;near.z+=(z-near.z)*.25;near.y=Math.max(near.y,y);
       near.radius=Math.min(1.7,near.radius+.07);near.fuel=Math.max(near.fuel,life);near.life=life;return near;
     }
-    if(patches.length>=14){
+    if(patches.length>=maxPatches){
       let oldest=0;for(let i=1;i<patches.length;i++)if(patches[i].fuel<patches[oldest].fuel)oldest=i;
       patches.splice(oldest,1);
     }
@@ -346,7 +349,7 @@ export function flameFx(scene,{random=Math.random,puff=null}={}){
     const flick=.85+.15*Math.sin(time*37+point.x*3);
     own.add(point.x,point.y-.012,point.z,.045,.085*flick,.75);
   }
-  function update(dt){
+  function update(dt,groundFires,tick=0,focus){
     frame=Math.min(.1,Math.max(0,dt));time=(time+frame)%720;clock.value=time;
     glows.length=0;own.begin();
     sparks.update(frame,time,random);
@@ -383,13 +386,32 @@ export function flameFx(scene,{random=Math.random,puff=null}={}){
       }
     }
     jets.write(live);
+    // Server fires take priority over cosmetic scorch marks. Rebuild the
+    // visible set from the current snapshot so dousing clears it immediately.
+    visible.length=0;
+    if(groundFires)for(const f of groundFires){
+      if(visible.length>=maxPatches)break;
+      if(tick>=f.until || (focus && (f.x-focus.x)**2+(f.z-focus.z)**2>82*82))continue;
+      const p=replicated[visible.length]??={};
+      p.x=f.x;p.y=f.y;p.z=f.z;p.radius=f.radius;
+      p.spin=f.x*.79+f.z*1.28;p.seed=p.spin*3.1;
+      p.fuel=(f.until-tick)/30;p.scorch=.999;p.burn=Math.min(1,p.fuel);
+      // Leave the footprint legible throughout the last second of damage.
+      p.strength=.55+.45*p.burn;
+      visible.push(p);
+    }
+    sharedCount=visible.length;
     for(let i=patches.length-1;i>=0;i--){
       const p=patches[i];
       p.fuel-=frame;p.burn=Math.max(0,Math.min(1,p.fuel/1.2));
       if(p.fuel<-12){patches.splice(i,1);continue;}
       p.scorch=p.fuel>0?.999:Math.max(0,.999+p.fuel/12);
+      p.strength=Math.min(1,p.fuel/p.life*1.6);
+      if(visible.length<maxPatches)visible.push(p);
+    }
+    for(const p of visible){
       if(p.fuel<=0)continue;
-      const strength=Math.min(1,p.fuel/p.life*1.6),n=p.radius>1.1?4:p.radius>.75?3:2;
+      const strength=p.strength,n=p.radius>1.1?4:p.radius>.75?3:2;
       for(let k=0;k<n;k++){
         const a=p.spin+k*2.4,r=p.radius*(k?.55:.1);
         const lick=.75+.25*Math.sin(time*(5.1+k)+p.seed+k);
@@ -399,7 +421,7 @@ export function flameFx(scene,{random=Math.random,puff=null}={}){
       if(chance(2.6*strength))smoke(p.x,p.y+.7+p.radius*.4,p.z,.12+(random()-.5)*.3,1.2+random()*.6,(random()-.5)*.3,.3+p.radius*.25,1.2+p.radius,1.4+random()*.6,0x2f2c2a,.6);
       glow(p.x,p.y+.4,p.z,.7*strength+p.radius*.3);
     }
-    scorch.write(patches,time);
+    scorch.write(visible,time);
   }
   function finish(focus){
     own.finish();
@@ -419,5 +441,5 @@ export function flameFx(scene,{random=Math.random,puff=null}={}){
     light.intensity=lightLevel<.01?0:lightLevel*14*flick;
   }
   return {tongues:capacity=>tongueLayer(scene,clock,capacity),stream,ground,embers,glow,blaze,pilot,update,finish,
-    get time(){return time;},get streamCount(){return streams.size;},get patchCount(){return patches.length;},get emberCount(){return sparks.count;},light};
+    get time(){return time;},get streamCount(){return streams.size;},get patchCount(){return Math.min(maxPatches,sharedCount+patches.length);},get emberCount(){return sparks.count;},light};
 }

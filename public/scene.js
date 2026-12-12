@@ -966,23 +966,23 @@ function characterLabel(root, name) {
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
     map: texture, transparent: true, depthWrite: false, sizeAttenuation: false,
   }));
-  sprite.scale.set(.102, .024, 1);
   root.add(sprite);
   let previous;
   return {
-    sprite,
+    sprite, allyName:null,
     update(state) {
       const hp = state.hp ?? 100, max = state.maxHp || 100;
       const status = state.dead ? 'DOWN' : state.protected ? 'SHIELD' : String(hp);
       const key = status + '/' + hp + '/' + max + '/' + (this.allyName ?? '');
-      sprite.position.y = state.dead ? .95 : 2.26-stanceDrop(state);
+      sprite.position.y = state.dead ? .95 : (this.allyName ? 1.90 : 2.26) - stanceDrop(state);
       if (key === previous) return;
       previous = key;
       // Fit long usernames without covering health or allocating a second sprite.
       ctx.font = 'bold 23px sans-serif';
       const width = this.allyName ? Math.max(220, Math.ceil(ctx.measureText(this.allyName).width) + 113) : 256;
-      const scale = this.allyName ? .0007 : .0004;
-      sprite.scale.set(width * scale, 60 * scale, 1);
+      this.width = width;
+      sprite.center.y = this.allyName ? 0 : .5;
+      if (!this.allyName) sprite.scale.set(.102, .024, 1);
       ctx.setTransform(256 / width, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, width, 60);
       ctx.fillStyle = '#16221eeb'; ctx.fillRect(0, 0, width, 60);
@@ -1975,6 +1975,14 @@ export function createScene(canvas) {
     if (camera.fov !== fov) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
+    }
+    if(view.showAllyNames){
+      // Keep name tags 30 CSS pixels high across zoom levels and viewport sizes.
+      const scale=1/(lastHeight*camera.projectionMatrix.elements[5]);
+      for(const player of remotes){
+        const label=avatars.get(player.id)?.label;
+        if(label?.allyName)label.sprite.scale.set(label.width*scale,60*scale,1);
+      }
     }
     if (sighted) {
       camera.position.set(local.x, local.y + stanceMuzzleHeight(local), local.z);

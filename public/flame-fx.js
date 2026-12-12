@@ -68,13 +68,16 @@ function tongueLayer(scene,clock,capacity){
         float body=width-abs(xs)+(n-.5)*(.35+.45*y);
         // The upper third tears into separate licks that detach and vanish.
         body-=smoothstep(.30,1.,y)*(1.-warp)*.75;
-        float cover=smoothstep(0.,.16,body)*smoothstep(0.,.07,y);
+        float cover=smoothstep(0.,.16,body);
         float temp=clamp((body*1.25+(1.-y)*.30+(warp-.5)*.35)*heat,0.,1.);
         vec3 color=heatRamp(temp);
-        float halo=exp(-abs(x)*2.6)*(1.-y)*(1.-y)*.16*heat*smoothstep(0.,.1,y);
-        if(cover<.01 && halo<.004)discard;
+        float halo=exp(-abs(x)*2.6)*(1.-y)*(1.-y)*.16*heat;
+        if(cover<.0005 && halo<.00025)discard;
         gl_FragColor=vec4(color*cover*1.12+vec3(1.,.36,.07)*halo,cover*.86);
         #include <colorspace_fragment>
+        // Fade the glow and its coverage together at all four billboard edges.
+        float edge=min(1.-abs(x),1.5*min(y,1.-y));
+        gl_FragColor*=smoothstep(0.,.22,edge);
       }`}));
   const mesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),material,capacity),pose=new THREE.Object3D();
   mesh.name='Flame tongues';mesh.visible=false;mesh.count=0;mesh.frustumCulled=false;

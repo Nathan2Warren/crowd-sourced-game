@@ -2028,7 +2028,7 @@ export function createScene(canvas) {
       effects.shot(from ? {...flash,from} : flash,flash.source);
     }
     pendingMuzzles.length=0;
-    updateRounds(world.bullets,visibleMuzzle,localActorId);
+    updateRounds(world.bullets,visibleMuzzle,localActorId,sighted ? camera.position : null);
     gore.update(dt,camera,world);
     const drawStart=profileFrames?performance.now():0;
     const shaken=effects.explosion.shakeCamera(camera);

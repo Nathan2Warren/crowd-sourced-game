@@ -50,7 +50,7 @@ Mode definitions, team sizes and the dollar goal live in `public/island-rules.js
 
 Hold **Tab** during play to see the live match scoreboard. Team games show each side’s progress toward $5 million. Players rank by kills, then fewer deaths. The +/− column shows kills minus deaths. K/D uses one as the divisor until the first death.
 
-Hold **O** for the compact player overview. **Q** still cycles equipment.
+Hold **O** for the compact player overview.
 
 ## Regression checks
 

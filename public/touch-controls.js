@@ -17,10 +17,10 @@ const gestures={
   volleyball:{name:'Beach volleyball',axis:'Move',look:'Drag to look',tip:'Follow the landing marker. Tap Dig for a low ball or Spike for a high ball near the net.',help:'Serve from behind your back line. Tap Leave volleyball to exit the game.'},
   skateboard:{name:'Skateboard',axis:'Steer',up:'Push',down:'Brake',look:'Drag to look',tip:'Tap Ollie and move the stick left or right to rotate in the air.',help:'Land with the board lined up along your direction of travel. Landing sideways at speed causes a wipeout.'},
 };
-export function createTouchControls(canvas,{wake,look,endLook,action,menuOpened,blocked,releaseMouse}){
+export function createTouchControls(canvas,{wake,look,endLook,action,pause,blocked,releaseMouse}){
   const byId=id=>document.getElementById(id);
-  const root=byId('touch-controls'),pad=byId('touch-pad'),knob=byId('touch-stick'),menu=byId('touch-menu');
-  const quick=byId('touch-actions'),tools=byId('touch-tools'),opener=byId('touch-menu-open');
+  const root=byId('touch-controls'),pad=byId('touch-pad'),knob=byId('touch-stick'),menu=byId('game-menu');
+  const quick=byId('touch-actions'),tools=byId('touch-tools');
   const tip=byId('touch-tip'),lookCue=byId('touch-look'),reference=byId('touch-reference');
   const seen=new Set();
   try{for(const role of JSON.parse(localStorage.getItem('goy-theft-auto.touchTips.v1')||'[]'))seen.add(role);}catch{}
@@ -38,7 +38,7 @@ export function createTouchControls(canvas,{wake,look,endLook,action,menuOpened,
   const primary=matchMedia('(pointer: coarse)');
   const holds=new Map(),buttons=new Map(),axes={x:0,y:0,sprint:false};
   let visible=false,moveId=null,lookId=null,prevX=0,prevY=0,originX=0,originY=0,radius=34;
-  let current='',layout=null,stowed=[],hasGame=false;
+  let current='',layout=null,hasGame=false;
   function capture(target,id){
     // A first touch may arrive while the desktop mouse lock is releasing.
     // Window listeners keep that contact live until its normal release.
@@ -128,30 +128,11 @@ export function createTouchControls(canvas,{wake,look,endLook,action,menuOpened,
     if(button){holds.delete(e.pointerId);if(![...holds.values()].includes(button))button.classList.remove('down');}
   }
   for(const event of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(event,release,true);
-  window.addEventListener('resize',()=>{if(visible){reset();menuOpened();}});
+  window.addEventListener('resize',()=>{if(visible)pause();});
   window.addEventListener('pagehide',reset);
   window.addEventListener('blur',reset);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)reset();});
 
-  const options=menu.querySelector('[data-game-options]'),navigation=menu.querySelector('[data-navigation]'),
-    objectives=menu.querySelector('[data-objectives]');
-  // Reparent the live panels while the menu is open so the selectors,
-  // scoreboard and map keep their original event handlers and updates.
-  function showMenu(){
-    if(menu.open)return;
-    menuOpened();reset();tools.hidden=true;
-    reference.open=navigation.open=objectives.open=false;
-    const slots=[['#map-choice',options],['.session-controls',options],['.map-panel',navigation.lastElementChild],
-      ['#match-card',objectives.lastElementChild],['#supply-card',objectives.lastElementChild],['#marina-card',objectives.lastElementChild]];
-    stowed=slots.map(([selector,parent])=>{
-      const el=document.querySelector(selector),slot=document.createComment(selector);
-      el.before(slot);parent.append(el);return {el,slot};
-    });
-    menu.showModal();
-  }
-  opener.onclick=showMenu;menu.querySelector('[data-close]').onclick=()=>menu.close();
-  menu.addEventListener('close',()=>{for(const {el,slot} of stowed)slot.replaceWith(el);stowed=[];if(byId('guide').hidden)canvas.focus({preventScroll:true});});
-  menu.querySelector('[data-world-guide]').onclick=()=>{menu.close();byId('help').click();};
   function setButtons(row,entries){
     const visibleCodes=new Set();
     for(const [code,label,disabled=false] of entries){

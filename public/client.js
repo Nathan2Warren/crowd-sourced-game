@@ -26,6 +26,7 @@ import {inClub,inBoothAisle,nearClubDoor} from './club-lucero.js';
 import {breathSeconds} from './scuba.js';
 import {bountySpecies,canSpearfish,spearRange} from './spearfishing.js';
 import {fishSpecies} from './reef-fish.js';
+import {createGameMenu} from './game-menu.js';
 import {createTouchControls,touchLayout,touchUseLabel} from './touch-controls.js';
 import {inSkatePark} from './skate-park.js';
 import {basketballCourt,basketballTeams,hoopHeading,onBasketballCourt} from './basketball-layout.js';
@@ -91,6 +92,12 @@ let sprintBoard=[];
 const byId = id => document.getElementById(id);
 const damageEdges=shotDamageVignette(byId('damage-edges'));
 const canvas = byId('game');
+const menu = byId('game-menu'), guide = byId('guide');
+const allyNames=byId('ally-names');
+try{allyNames.checked=localStorage.getItem('goy-theft-auto.allyNames')==='on';}catch{}
+allyNames.onchange=()=>{
+  try{localStorage.setItem('goy-theft-auto.allyNames',allyNames.checked?'on':'off');}catch{}
+};
 const lighting=byId('lighting-choice');
 const costume=byId('parade-costume');
 const gearWheel=createGearWheel(byId('gear-wheel'),equipmentSpecs);
@@ -109,7 +116,7 @@ for(const name of destinations.keys())destinationsMenu.add(new Option(name,name)
 let navigate,route;
 destinationsMenu.onchange=()=>{
   navigate=landmarkGuide(destinationsMenu.value);route=null;
-  byId('nav-cue').hidden=!navigate;canvas.focus({preventScroll:true});
+  byId('nav-cue').hidden=!navigate;
 };
 const selector=byId('map-choice');
 const arrival=new URLSearchParams(location.search).get('arrival');
@@ -124,8 +131,8 @@ selector.append(new Option('Zombie Survival · Co-op',zombieMode),new Option('Br
 selector.value=zombies?zombieMode:racing?marinaMode:mode ?? (CITY ? 'brickell' : 'outpost');
 selector.addEventListener('change',()=>{ const url=new URL(location.href);if(selector.value===zombieMode || selector.value===marinaMode || Object.hasOwn(modes,selector.value)){url.searchParams.set('map','brickell');url.searchParams.set('mode',selector.value);}else{url.searchParams.set('map',selector.value);url.searchParams.delete('mode');}location.assign(url); });
 if(CITY) {
-  document.title='Brickell · '+document.querySelector('.world-name h1').textContent;
-  document.querySelector('.map-title span').textContent='District map';
+  document.title='Brickell · '+byId('menu-title').textContent;
+  document.querySelector('.map-panel').setAttribute('aria-label','Live district map');
   byId('map').setAttribute('aria-label','Brickell streets, waterfront and player locations');
 }
 byId('zombie-start').onclick=()=>{
@@ -280,11 +287,11 @@ const vaultDialog=bankConversation(byId('vault-dialog'),{
   leave(){stopLook();lookPaused=false;canvas.classList.remove('look-paused');canvas.focus({preventScroll:true});},
   confirm(serial,pursuit,action){if(vaultUse()?.action==='crack')bankAction(action,serial,pursuit);}
 });
-function openBag(){if(world?.market && canChangeStance(self) && !touchBlocked())market.open();}
+function openBag(){if(world?.market && canChangeStance(self) && !dialogOpen())market.open();}
 byId('wallet').onclick=openBag;
-byId('holster-control').onclick=()=>{if(canHandleGear()){setHolster(!manualHolster);canvas.focus({preventScroll:true});}};
+byId('holster-control').onclick=()=>{if(canHandleGear()){setHolster(!manualHolster);menu.close();}};
 function speaker(current=null){
-  const available=canChangeStance(self) && byId('guide').hidden && !frozenPhase(world?.match?.phase) && world?.match?.phase!=='setup';
+  const available=canChangeStance(self) && !menu.open && !guide.open && !frozenPhase(world?.match?.phase) && world?.match?.phase!=='setup';
   return nearbySpeaker(world,self,available,vitals.use,self && hotelEntrance(self),current);
 }
 function canChangeStance(state) {
@@ -321,26 +328,41 @@ function notice(message = '') {
   byId('notice').hidden = !message;
 }
 
-function setGuide(open) {
-  byId('guide').hidden = !open;
-  if(open && talk.current)talk.close();
-  if (open) byId('unstuck').disabled = !self || vitals.dead || (world?.match && frozenPhase(world.match.phase));
-  if(open)releaseLook();
-  byId('help').setAttribute('aria-expanded', String(open));
-  clearInput();
+function resumePlay() {
+  if(dialogOpen() || windowBlurred || document.hidden)return;
   stopLook();
-  if (!open) canvas.focus({ preventScroll: true });
+  lookPaused=false;
+  canvas.classList.remove('look-paused');
+  canvas.focus({preventScroll:true});
+}
+const openMenu=createGameMenu(menu,{
+  pause(){
+    pauseControls();
+    byId('unstuck').disabled=!self || vitals.dead || frozenPhase(world?.match?.phase);
+  },
+  resume:resumePlay,
+});
+byId('touch-menu-open').onclick=()=>openMenu(true);
+byId('help').onclick=()=>guide.showModal();
+byId('close-guide').onclick=()=>guide.close();
+guide.addEventListener('close',resumePlay);
+
+function escapePlay(){
+  if(vitals.clubSince!=null){
+    releaseLook();
+    pressAction('KeyE');
+  }else openMenu(touch.active);
 }
 let queuedScuba=false,queuedRefuel=false;
 let touchSprint=false,handingMouseToTouch=false;
-function touchBlocked(){return !byId('guide').hidden || !!document.querySelector('dialog[open], [aria-modal="true"]:not(dialog):not([hidden])');}
+function dialogOpen(){return !!document.querySelector('dialog[open], [aria-modal="true"]:not(dialog):not([hidden])');}
 const touch=createTouchControls(canvas,{
-  blocked:touchBlocked,
+  blocked:dialogOpen,
   releaseMouse(){
     handingMouseToTouch=true;clearInput();stopLook();document.exitPointerLock();
   },
-  wake(){lookPaused=false;canvas.classList.remove('look-paused');stopLook();canvas.focus({preventScroll:true});},
-  menuOpened:releaseLook,
+  wake:resumePlay,
+  pause:pauseControls,
   look(dx,dy){
     if(jetPilot()){
       const radius=Math.max(40,Math.min(innerWidth,innerHeight)*.20);
@@ -412,14 +434,15 @@ document.addEventListener('pointerlockchange',()=>{
   if(locked()){lookPaused=false;canvas.classList.remove('look-paused');stopLook();}
   else if(handingMouseToTouch){
     handingMouseToTouch=false;
-    if(!touchBlocked() && !windowBlurred && !document.hidden){lookPaused=false;canvas.classList.remove('look-paused');}
+    if(!dialogOpen() && !windowBlurred && !document.hidden){lookPaused=false;canvas.classList.remove('look-paused');}
+  }else if(!lookPaused && !windowBlurred && !document.hidden && !dialogOpen()){
+    // Browsers can consume Esc to release pointer lock without a keydown.
+    // Our own releases (dialogs, blur, game over) already paused mouse look.
+    escapePlay();
   }else releaseLook();
 });
 function pauseControls() { scoreboard.hidden=true;releaseLook(); }
-byId('sound-mute').onclick = e => {
-  audio.toggleMute();
-  if (e.detail && byId('guide').hidden) canvas.focus({ preventScroll: true });
-};
+byId('sound-mute').onclick = () => audio.toggleMute();
 const wantedButton=byId('wanted-toggle'),wantedStatus=byId('wanted-status');
 let lastWantedHud;
 function wantedHud(state){
@@ -441,17 +464,15 @@ wantedHud();
 wantedButton.onclick=()=>{
   if(mode || socket?.readyState!==WebSocket.OPEN)return;
   socket.send(JSON.stringify({type:'wantedMode',enabled:!vitals.wanted?.enabled}));
-  canvas.focus({preventScroll:true});
 };
 byId('unstuck').onclick = () => {
   if (socket?.readyState !== WebSocket.OPEN || vitals.dead || !self) return;
   socket.send(JSON.stringify({type:'unstuck'}));
-  setGuide(false);
+  menu.close();
 };
-byId('help').onclick = () => setGuide(byId('guide').hidden);
-byId('close-guide').onclick = () => setGuide(false);
 window.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if(e.code==='Escape' && e.repeat){e.preventDefault();return;}
   if(elevator.open){if(e.code==='Escape' || e.code==='KeyE'){e.preventDefault();if(!e.repeat)elevator.close();}return;}
   if(gearWheel.open){
     const slot=equipmentKeys.indexOf(e.code)+1;
@@ -482,19 +503,28 @@ window.addEventListener('keydown', e => {
     else if(['KeyW','KeyA','KeyS','KeyD'].includes(e.code)){e.preventDefault();talk.close();held.add(e.code);}
     return;
   }
-  if(e.code==='Tab' && byId('guide').hidden &&
+  // Let native dialogs handle Escape and Tab, including nested account and guide panels.
+  const blocked=dialogOpen();
+  if(e.key==='?' && !e.repeat && (!blocked || menu.contains(e.target) || guide.open)){
+    e.preventDefault();
+    if(guide.open)guide.close();
+    else {pauseControls();guide.showModal();}
+    return;
+  }
+  if(e.key.toLowerCase()==='m' && (!blocked || menu.contains(e.target)) && !e.target.closest?.('input, select, textarea, [contenteditable]')){
+    e.preventDefault();
+    if(!e.repeat)audio.toggleMute();
+    return;
+  }
+  if(blocked)return;
+  if(e.code==='Escape'){e.preventDefault();escapePlay();return;}
+  if(e.code==='Tab' &&
     !e.target.closest?.('input, select, textarea, button, [contenteditable]')){
     e.preventDefault();
     if(!e.repeat){renderScoreboard();scoreboard.hidden=false;}
     return;
   }
-  if (e.key.toLowerCase() === 'm' && !e.target.closest?.('input, select, textarea, [contenteditable]')) {
-    e.preventDefault();
-    if (!e.repeat) audio.toggleMute();
-    return;
-  }
-  if(touchBlocked() && byId('guide').hidden)return;
-  if(e.code==='Enter' && zombies && !e.repeat && !touchBlocked() &&
+  if(e.code==='Enter' && zombies && !e.repeat &&
     (e.target===canvas || e.target===document.body) &&
     (world?.survival?.phase==='lobby' || world?.survival?.phase==='finished')){
     e.preventDefault();
@@ -502,9 +532,7 @@ window.addEventListener('keydown', e => {
     return;
   }
   if(e.code==='KeyT' && !e.repeat){startMarinaSprint();return;}
-  if (e.key === '?' && !e.repeat) setGuide(byId('guide').hidden);
-  if (e.code === 'Escape') {if(vitals.clubSince!=null)pressAction('KeyE');setGuide(false);releaseLook();return;}
-  if (!byId('guide').hidden || !controls.has(e.code) || e.target.closest?.('button, select')) return;
+  if (!controls.has(e.code) || e.target.closest?.('button, select')) return;
   if(e.code==='KeyV' && !drivenRoad(world,id))return;
   e.preventDefault();
   if(e.code==='KeyB' && !jetPilot()){
@@ -521,7 +549,7 @@ window.addEventListener('keydown', e => {
   if(!e.repeat)pressAction(e.code);
 });
 function startMarinaSprint(){
-  if(racing && !touchBlocked() && drivenRoad(world,id) && socket?.readyState===WebSocket.OPEN)
+  if(racing && !dialogOpen() && drivenRoad(world,id) && socket?.readyState===WebSocket.OPEN)
     socket.send(JSON.stringify({type:'marinaSprint'}));
 }
 function beachUse(){
@@ -703,7 +731,7 @@ canvas.addEventListener('pointerleave', releasePointer);
 canvas.addEventListener('pointercancel', releasePointer);
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 function pressButton(e) {
-  if (!byId('guide').hidden || (e.button !== 0 && e.button !== 2)) return;
+  if (dialogOpen() || (e.button !== 0 && e.button !== 2)) return;
   lookPaused=false;canvas.classList.remove('look-paused');
   // Embedded browsers may reject capture. Canvas movement and edge turning
   // still control the same view in that case.
@@ -747,7 +775,7 @@ function edgeRate(position, extent) {
 
 canvas.addEventListener('pointermove', e => {
   if(e.pointerType==='touch')return;
-  if (lookPaused || windowBlurred || document.hidden || !byId('guide').hidden) {
+  if (lookPaused || windowBlurred || document.hidden || guide.open) {
     stopLook();
     return;
   }
@@ -864,8 +892,7 @@ function connect() {
       if(!scoreboard.hidden)renderScoreboard();
       pending = pending.filter(cmd => cmd.seq > authoritative.ack);
       if(zombies && m.world.survival?.phase==='finished' && world.survival?.phase!=='finished'){
-        if(document.pointerLockElement===canvas)document.exitPointerLock();
-        clearInput();
+        pauseControls();
       }
       if(m.world.match?.phase!==world.match?.phase){
         clearInput();pending=[];samples=[];
@@ -1222,6 +1249,7 @@ function updateEquipment(local) {
   const heli = world[myJetKind()??myHelicopterKind()??'heli'];
   const pilot = isPilot();
   const distance = Math.hypot(local.x - heli.x, local.y - heli.y, local.z - heli.z);
+  byId('aircraft-distance').textContent = zombies || pilot || heli.wrecked ? '' : 'Helicopter · '+Math.round(distance)+' m';
   const boat=myBoat();
   const marina=marinaModel(boat);
   const trafficCar=myRoad()?.model && myRoad();
@@ -1231,7 +1259,7 @@ function updateEquipment(local) {
   byId('match-deaths').textContent=vitals.score?.deaths??0;
   byId('kit').textContent = marina?boat.name+' · '+marina.title:basketball?basketballTeams[world.basketball.players.indexOf(id)].name:inTank()?'Tank · Arcade cannon':jetPilot() ? 'Strike jet · Cannon, missiles and bombs' : atYachtHelm() ? 'Solana · Yacht helm' : boat ? (gunner?'Boat turret':'Patrol boat helm') : gunner ? (gunner==='superyacht' ? 'Solana · Bow gun' : gunner==='heli' ? 'Helicopter turret' : gunner==='tank' ? 'Tank roof gun' : 'Humvee roof gun') : trafficCar ? (trafficCar.patrol?'Patrol cruiser':(civilianProfiles[trafficCar.model]?.name??carNames[trafficCar.model])) : inGT() ? 'Cheetah' : isDriving() ? 'Humvee' : pilot ? 'Helicopter forward guns · R missile' : local.swimming?(local.scuba?'Scuba':'Swimming')+' · Air '+Math.ceil(local.swimAir??breathSeconds)+'s · '+(local.swimDepth??0).toFixed(1)+' m':manualHolster?'Unarmed · '+equipmentSpecs[weapon].name+' put away':weapon+' · '+equipmentSpecs[weapon].name;
   byId('progress').textContent = zombies ? '' : cleared + ' / ' + BREAKABLES.length + ' roadblocks cleared';
-  canvas.classList.toggle('armed', (!manualHolster || isDriving() || gunner) && !basketball && !volleyball?.member && !local.swimming && !pilot && (carPistol() || inTank() || inEngine() || !isDriving()) && !vitals.dead && byId('guide').hidden);
+  canvas.classList.toggle('armed', (!manualHolster || isDriving() || gunner) && !basketball && !volleyball?.member && !local.swimming && !pilot && (carPistol() || inTank() || inEngine() || !isDriving()) && !vitals.dead && !guide.open);
   const health = ((atYachtHelm() || gunner==='superyacht') && world.yacht) || boat || (pilot ? heli : myRoad() || vitals);
   const driven=fuelVehicle(world,id);
   const fueled=driven || (gunner && vehicleById(world,gunner));
@@ -1250,7 +1278,7 @@ function updateEquipment(local) {
   const maxHp = health.maxHp || 100;
   byId('hp-meter').max = maxHp; byId('hp-meter').value = hp ?? maxHp;
   byId('hp-label').textContent = (boat || atYachtHelm() || gunner==='superyacht' ? 'Hull ' : pilot ? 'Airframe ' : inTank()?'Tank ':trafficCar ? (trafficCar.patrol?'Patrol cruiser':(civilianProfiles[trafficCar.model]?.name??carNames[trafficCar.model]))+' ' : inGT() ? 'Cheetah ' : isDriving() ? 'Humvee ' : 'Health ') + (hp ?? maxHp) + '/' + maxHp;
-  byId('flight-cursor').hidden=!jetPilot() || vitals.dead || !byId('guide').hidden || lookPaused;
+  byId('flight-cursor').hidden=!jetPilot() || vitals.dead || guide.open || lookPaused;
   byId('life-status').textContent = vitals.dead && zombies ? 'Down · waiting for squad' : vitals.dead ? 'Down · Respawning in ' + Math.ceil(vitals.respawnIn) + 's' : gunner && !boat && gunner!=='superyacht' ? 'Hull '+vehicleById(world,gunner).hp+'/'+vehicleById(world,gunner).maxHp : myRoad() && roadImpact?.until>performance.now() ? roadImpact.message : unarmedRoad() ? Math.round(Math.abs(myRoad().speed)*3.6)+' km/h' : vitals.protected ? 'Spawn shield' : '';
   byId('space-action').parentElement.hidden = basketball || isDriving() || jetPilot() || !!gunner;
   byId('shift-action').parentElement.hidden = basketball || local.swimming || isDriving() || jetPilot() || !!gunner;
@@ -1260,12 +1288,13 @@ function updateEquipment(local) {
   const gearAvailable=!!canHandleGear();
   const pistol=carPistol();
   const magazine=pistol ? vitals.magazine?.weapon===sidearmSlot && vitals.magazine : gearAvailable && !manualHolster && vitals.magazine?.weapon===weapon && vitals.magazine;
+  const hints=[];
   const ammo=byId('ammo-readout');
   ammo.hidden=!magazine;
   if(magazine){
     const key=world?.mission?.stage==='complete'?'J':'R';
-    const progress=magazine.reloadTicks!=null?' · Reloading '+(magazine.reloadTicks/30).toFixed(1)+'s':
-      magazine.rounds<magazine.capacity && !touch.active?' · '+key+' Reload':'';
+    const progress=magazine.reloadTicks!=null?' · Reloading '+(magazine.reloadTicks/30).toFixed(1)+'s':'';
+    if(magazine.rounds<magazine.capacity)hints.push(key+' Reload');
     ammo.textContent=(magazine.weapon===5?'Fuel ':'Ammo ')+magazine.rounds+' / '+magazine.capacity+progress;
   }
   byId('holster-control').hidden=!gearAvailable || touch.active;
@@ -1281,14 +1310,16 @@ function updateEquipment(local) {
   byId('third-tool-key').hidden=byId('fourth-tool-key').hidden=byId('fifth-tool-key').hidden=byId('sixth-tool-key').hidden=Boolean(kind);
   byId('look-back-control').hidden=!drivenRoad(world,id);
   const tracking=byId('launcher-status'),lock=vitals.launcherLock;
-  tracking.hidden=weapon!==4 || !canAim() || !!kind || (touch.active && !camera.sighted);
+  const launcher=weapon===4 && canAim() && !kind;
+  tracking.hidden=!launcher || !camera.sighted;
+  if(launcher)hints.push('Right-click to lock · F / click fires straight');
   if(!tracking.hidden)tracking.textContent=lock ? (lock.progress===1?'Locked · ':'Locking '+Math.round(lock.progress*100)+'% · ')+lockLabel(lock.key) :
-    touch.active?(camera.sighted?'Hold sight on a vehicle to lock':'Tap Aim to lock on'):
-    camera.sighted?'Aim at a vehicle to lock · F fires straight':'Right-click to lock · F / click fires straight';
+    touch.active?'Hold sight on a vehicle to lock':'Aim at a vehicle to lock · F fires straight';
   byId('fire-shortcut').hidden = (manualHolster && gearAvailable) || (unarmedRoad() && !inEngine() && !pistol) || atYachtHelm() || local.swimming || !!local.climb || vitals.dead || (boat && !gunner);
   byId('fire-verb').textContent=basketball?'Hold to shoot':pistol?'Fire pistol':inEngine()?'Spray water':weapon===6 && !kind?'Throw':meleeItems[weapon] && !kind?'Swing':'Fire';
   const sharkNearby=local.swimming && world.sharks?.some(s=>s.target===id);
   const prompt = byId('field-prompt');
+  prompt.textContent='';
   if(talk.current && !speaker(talk.current))talk.close();
   const bank=teller();
   if(bankDialog.open && bank?.action!=='talk')bankDialog.close();
@@ -1325,28 +1356,32 @@ function updateEquipment(local) {
   else if(pickupLabel)prompt.textContent='E  ·  '+pickupLabel;
   else if(shop)prompt.textContent='E  ·  '+shopLabel+' · '+shop.name;
   else if(person)prompt.textContent='E  ·  Talk to '+conversations[person].name;
-  else if(inTank())prompt.textContent='W/S drive · A/D turn tracks · Mouse aims turret · F / click fire';
-  else if(jetPilot())prompt.textContent=world[myJetKind()].grounded?
-    'Runway · '+Math.round(world[myJetKind()].speed*3.6)+' / 86 km/h to rotate · W throttle · A/D steer · Mouse up to lift off':
-    (world[myJetKind()].speed<stallSpeed?'STALL · lower the nose · ':'')+'Throttle '+Math.round((world[myJetKind()].power??1)*100)+'% · '+Math.round(world[myJetKind()].speed*3.6)+' km/h · A/D roll · Mouse pitch · W/S throttle · F cannon · R missile · B bomb';
-  else if(atYachtHelm() || (boat && !gunner))prompt.textContent='W/S throttle · A/D steer';
+  else if(inTank())hints.push('W/S drive · A/D turn tracks · Mouse aims turret · F / click fire');
+  else if(jetPilot()){
+    const jet=world[myJetKind()];
+    prompt.textContent=jet.grounded?'Runway · '+Math.round(jet.speed*3.6)+' / 86 km/h to rotate':
+      (jet.speed<stallSpeed?'STALL · lower the nose · ':'')+'Throttle '+Math.round((jet.power??1)*100)+'% · '+Math.round(jet.speed*3.6)+' km/h';
+    hints.push(jet.grounded?'W throttle · A/D steer · Mouse up to lift off':'A/D roll · Mouse pitch · W/S throttle · F cannon · R missile · B bomb');
+  }
+  else if(atYachtHelm() || (boat && !gunner))hints.push('W/S throttle · A/D steer');
   else if(trafficCar?.takeover)prompt.textContent='Taking the wheel…';
-  else if(trafficCar?.patrol)prompt.textContent='W/S drive · A/D steer · L emergency lights';
-  else if(inEngine())prompt.textContent='W/S accelerate or brake · A/D steer · Mouse aims the water cannon · Hold F / click to spray';
-  else if(isDriving())prompt.textContent='W/S accelerate or brake · A/D steer';
-  else if(gunner)prompt.textContent='Look around to aim · Hold F / click to fire';
-  else if(pilot)prompt.textContent=heli.grounded?'Space to lift off · F forward guns · R missile':heli.hook?.load?'Cargo attached · L to release · F guns · R missile':'Space / Shift altitude · F forward guns · R missile · Hold K for cargo hook';
+  else if(trafficCar?.patrol)hints.push('W/S drive · A/D steer · L emergency lights');
+  else if(inEngine())hints.push('W/S accelerate or brake · A/D steer · Mouse aims the water cannon · Hold F / click to spray');
+  else if(isDriving())hints.push('W/S accelerate or brake · A/D steer');
+  else if(gunner)hints.push('Look around to aim · Hold F / click to fire');
+  else if(pilot){
+    if(heli.hook?.load)prompt.textContent='Cargo attached · L to release';
+    hints.push(heli.grounded?'Space to lift off · F forward guns · R missile':'Space / Shift altitude · F forward guns · R missile · Hold K for cargo hook');
+  }
   else if(helmPrompt==='occupied' || helmPrompt==='gunOccupied')prompt.textContent='Yacht station occupied';
   else if(sharkNearby)prompt.textContent='Shark approaching · swim to shallow water';
   else if(local.swimming)prompt.textContent=local.outOfAir?'Out of air · Surfacing':local.swimDepth?'C to descend · Space to surface':'C to dive · Space to climb ashore · G to '+(local.scuba?'stow':'equip')+' scuba';
   else if(local.parachute==='packed')prompt.textContent='Free fall · Press Space to deploy parachute';
   else if(local.parachute==='open')prompt.textContent='Parachute open · WASD / arrows to steer';
   else if(heli.wrecked)prompt.textContent='Helicopter recovering · '+Math.ceil(heli.recoverySeconds)+'s';
-  else if(zombies)prompt.textContent='';
-  else prompt.textContent='Helicopter · '+Math.round(distance)+' m';
   const roadStation=sidearmCar(world,id);
-  if(roadStation && hasMountedTool(roadStation) && !touch.active)prompt.textContent+='  ·  P  '+(pistol?'Mounted controls':'Draw pistol');
-  if(use && !touch.active && (isDriving() || pilot || gunner))prompt.textContent+='  ·  E  ·  '+use.label;
+  if(roadStation && hasMountedTool(roadStation) && !touch.active)hints.push('P  '+(pistol?'Mounted controls':'Draw pistol'));
+  if(use && !touch.active && (isDriving() || pilot || gunner))prompt.textContent+=(prompt.textContent?'  ·  ':'')+'E  ·  '+use.label;
   if(CITY && local.grounded && !vitals.dead && !isDriving() && !pilot && !gunner && hotelEntrance(local))
     prompt.textContent=(use?prompt.textContent+'  ·  ':'')+'Hotel Maravela · Walk through the automatic doors';
   const building=interiorAction();
@@ -1378,7 +1413,8 @@ function updateEquipment(local) {
   }
   const tableHint=tablePrompt(local);
   if(tableHint)prompt.textContent=world.casino.player==null?'E  ·  '+tableHint:tableHint;
-  if(kind && kind!=='tank' && !vitals.dead && !touch.active) prompt.textContent += '  ·  '+seatChoices(world,kind,id);
+  if(kind && kind!=='tank' && !vitals.dead && !touch.active) hints.push(seatChoices(world,kind,id));
+  byId('control-hint').textContent=hints.join('  ·  ');
   const volleyballVisible=volleyball && !vitals.dead && !bankDialog.open && !vaultDialog.open && !market.current && !talk.current;
   showVolleyScore(volleyballVisible?volleyball:null);
   if(volleyballVisible){
@@ -1423,7 +1459,7 @@ function updateEquipment(local) {
     if(activeCast(fish))byId('kit').textContent='Fishing rod';
   }
   const canSpear=spearReady(local);
-  canvas.classList.toggle('spear-sight',canSpear && byId('guide').hidden);
+  canvas.classList.toggle('spear-sight',canSpear && !guide.open);
   if(canSpear){
     const record=vitals.spearfishing,last=record?.last;
     const tally=record?.count?' · '+record.count+' caught · '+record.score+' pts'+(record.cash?' · $'+record.cash:''):'';
@@ -1630,7 +1666,7 @@ const frameTimes = [];
 let previousRender = 0;
 let worstFrame={preMs:0,updateMs:0,drawMs:0,totalMs:0};
 if (frameReadout) {
-  byId('location').parentElement.append(frameReadout);
+  document.querySelector('.location').append(frameReadout);
   document.addEventListener('visibilitychange', () => { previousRender = 0; frameTimes.length = 0; });
 }
 function measureFrame(time, players, cost) {
@@ -1711,6 +1747,7 @@ function frame(time) {
     if(role) Object.assign(local,gunnerFeet(role==='superyacht'?yacht:role==='tank'?tank:boat??(['rover','rover2','rover3'].includes(role)?traffic[role]:isHelicopterKind(role)?shownAircraft[role]:heli),role));
     const view = jetPilot() ? {...camera,yaw:aircraft.yaw,pitch:aircraft.pitch} : isDriving() && !inTank() ? drivingView(atYachtHelm() ? yacht??world.yacht : boat??road, dt, !atYachtHelm() && !boat) : camera;
     view.spearSight=spearReady(local);view.marinaSprint=racing;view.touch=touch.active;view.basketball=playingHoops();
+    view.showAllyNames=allyNames.checked;
     const patrolCars=world.patrolCars?.map(c=>({...c,...traffic.patrolCars?.find(v=>v.id===c.id),npcDriver:c.npcDriver,wrecked:c.wrecked,hp:c.hp}));
     const roadTraffic=patrolCars?.length?[...cars,...patrolCars]:cars;
     audio.patrolSiren(local,view.yaw,roadTraffic,dt);
@@ -1767,7 +1804,6 @@ try {
   lighting.onchange=()=>{
     scene.setLighting(lighting.value);
     try{localStorage.setItem('goy-theft-auto-lighting',lighting.value);}catch{}
-    canvas.focus({preventScroll:true});
   };
   const graphics=byId('graphics-choice');
   if(graphics){
@@ -1775,8 +1811,7 @@ try {
     graphics.onchange=()=>{
       storeGraphicsChoice(graphics.value);
       const {tier,reloadNeeded}=scene.setGraphics(graphics.value);
-      if(reloadNeeded){notice(`Graphics set to ${tier}. Edge smoothing changes after you reload the page.`);setTimeout(()=>notice(),6000);}
-      canvas.focus({preventScroll:true});
+      byId('graphics-note').textContent=reloadNeeded ? `Graphics set to ${tier}. Edge smoothing changes after you reload the page.` : '';
     };
   }
   window.addEventListener('resize', () => scene.resize());

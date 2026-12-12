@@ -1140,7 +1140,7 @@ function finishAvatar(scene,rig,material,shadowMap,name){
   // Characters use a soft contact patch that follows their animated pose.
   root.traverse(node=>{if(node.isMesh) node.castShadow=false;});
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(1,18).rotateX(-Math.PI/2),
-    new THREE.MeshBasicMaterial({color:0x27382e,map:shadowMap,transparent:true,opacity:.4,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
+    new THREE.MeshBasicMaterial({color:0x000000,map:shadowMap,transparent:true,opacity:.4,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
   scene.add(shadow);
   return {...rig,makeCanopy:makeParachute,material,shadow,label:characterLabel(root,name),cycle:0};
 }

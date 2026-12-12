@@ -343,6 +343,9 @@ export function spawn(index = 0) {
 }
 
 const PLAYER_RADIUS = 0.32;
+const GROUND_ACCELERATION = 48; // m/s²
+const GROUND_BRAKING = 57;
+const GROUND_COUNTER_BRAKING = 75;
 const GRAVITY = 19;
 const JUMP_SPEED = 7.1;
 const OLLIE_SPEED = 5.4;
@@ -462,10 +465,16 @@ export function stepPlayer(state, input, dt, hp, world, options={}) {
     }
   }else if(state.grounded && !parachute) {
     const oldX=state.vx ?? 0, oldZ=state.vz ?? 0;
-    const change=Math.hypot(vx-oldX,vz-oldZ);
-    const acceleration=ix || iz ? 37 : 47;
-    const blend=Math.min(1,acceleration*dt/(change || 1));
-    vx=oldX+(vx-oldX)*blend;vz=oldZ+(vz-oldZ)*blend;
+    const dx=vx-oldX,dz=vz-oldZ;
+    // Brake harder when the player actively cuts against their momentum.
+    // Limit the vector as a whole so diagonals never accelerate faster.
+    const counter=dx*oldX+dz*oldZ<0;
+    const rate=!(ix || iz) ? GROUND_BRAKING : counter ? GROUND_COUNTER_BRAKING : GROUND_ACCELERATION;
+    const change=Math.hypot(dx,dz);
+    if(change>rate*dt){
+      const blend=rate*dt/change;
+      vx=oldX+dx*blend;vz=oldZ+dz*blend;
+    }
   }
   let { x, y, z, vy = 0, grounded = false } = state;
   if (input.jump && grounded && (ride?.kind!=='bike' || CITY && inSkatePark(x,z))) {

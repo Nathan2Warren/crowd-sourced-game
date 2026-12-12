@@ -38,6 +38,10 @@ Press **I** or tap **Shop** during a run. The squad shares 120 starting scrap an
 
 Upgrades apply to everyone for the rest of the run, including late arrivals. Guard reduces incoming damage, Recovery starts health regeneration sooner and Salvage boosts earnings. First aid heals standing survivors. Safe passage shields the squad for five seconds, once per wave.
 
+### Barricades
+
+Press **N** or tap **Build** while facing clear, level ground to spend 40 squad scrap on a barricade. Allies pass through it and infected wear it down. Face a damaged panel nearby and use the same control to repair it for 15 scrap. The squad can keep 12 panels up at a time. Placing another retires the oldest.
+
 ## Brickell team modes
 
 Choose a mode in the map menu or share its URL with the whole group. Each mode runs its own match. Brickell Avenue and Lantern Point are the two home islands. Harbor Key is neutral. Teams fill automatically up to eight a side. For playtesting, Total Loss starts with one player per side and pauses if a team empties. While alone you can move, shoot and drive in a separate warm-up. Joining opponents return everyone to the competitive round with its property and scores intact. Repo Wars and Moving Day start at five per side and pause if either side falls below five. After a win, players get a fresh round after 15 seconds if both teams still have enough players.

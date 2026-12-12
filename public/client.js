@@ -47,6 +47,7 @@ import {zombieMode} from './zombie-arena.js';
 import {survivalHud} from './zombie-hud.js';
 import {createSurvivalShop} from './survival-shop.js';
 import {drawMatchMap,updateMatchHud} from './island-hud.js';
+import {nearbyBarrier,barricadeCost,repairCost,barricadeHP} from './survival-barricades.js';
 import {church,churchPath,churchLot} from './ridge-church.js';
 import {casaRoomAt} from './casa-luma.js';
 import {inPalazzoMare} from './palazzo-mare.js';
@@ -146,6 +147,24 @@ function survivalNotice(message){
   survivalNoticeTimer=setTimeout(()=>{output.hidden=true;},2400);
 }
 const camera = { yaw: 0, pitch: -0.15, distance: 5.6 };
+const buildButton=byId('survival-build');
+const buildLabel=buildButton.querySelector('span'), buildKey=buildButton.querySelector('kbd');
+function repairTarget(){
+  const front=nearbyBarrier(world?.survival?.barricades,self,facing);
+  return front?.hp<barricadeHP ? front.id : null;
+}
+function updateBuildButton(){
+  const repair=repairTarget()!=null;
+  const label=repair?'Repair '+repairCost:'Build '+barricadeCost;
+  if(buildLabel.textContent!==label)buildLabel.textContent=label;
+  buildKey.hidden=touch.active;
+  buildButton.disabled=!!vitals.dead;
+}
+buildButton.onclick=()=>{
+  if(!zombies || vitals.dead || !['ready','active'].includes(world?.survival?.phase))return;
+  sendSurvivalOrder('buildBarricade',{repairId:repairTarget()});
+  canvas.focus({preventScroll:true});
+};
 let lastGlass=0;
 let roverView = null, roadImpact=null;
 const held = new Set();
@@ -332,6 +351,8 @@ let diagnosticPingAt=0;
 const diagnosticPose=p=>p?{x:p.x,y:p.y,z:p.z}:null;
 let accumulator = 0, lastTime = performance.now(), nextHud = 0;
 const controls = new Set(['KeyP','KeyU','KeyX','KeyI','KeyK','KeyL','KeyV','KeyH','KeyB','KeyG','KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyR','KeyJ',...equipmentKeys,'Digit0','KeyQ','KeyF','KeyE','KeyC','KeyZ']);
+
+if(zombies)controls.add('KeyN');
 
 function notice(message = '') {
   byId('notice').textContent = message;
@@ -550,6 +571,7 @@ function pressAction(code){
     if(car && hasMountedTool(car))selectedCarPistol=!selectedCarPistol;
     return;
   }
+  if(code==='KeyN'){buildButton.click();return;}
   if(code==='KeyU'){
     const vehicle=world && !vitals.dead && fuelVehicle(world,id);
     if(vehicle && !automaticPump(world,vehicle) && (vehicle.fuel??100)<100 && fuelSiteFor(world,vehicle))queuedRefuel=true;
@@ -1716,6 +1738,7 @@ function frame(time) {
       byId('location').textContent = (atYachtHelm() || aboardYacht(yacht,local)) ? 'Solana · Superyacht' : CITY && inClub(local)?'Club Lucero':upstairs ? (upstairs.l?upstairs.p.name+' · Floor '+(upstairs.l.n+2)+' · '+(upstairs.label==='Hall'?'Hall':'Room '+upstairs.label):upstairs.label) :interior ? interior.name : CITY && inPalazzoMare(local.x,local.y,local.z) ? 'Palazzo Mare' : CITY && Math.hypot(local.x-valet.x,local.z-valet.z)<6?'Palma de Sal · Valet' : CITY ? (onMilitaryBridge(local.x,local.z)?'Military Bridge':insideMilitary(local.x,local.z)||militaryDockHeight(local.x,local.z)!==undefined?'West Harbor Military Base':lanternLocation(local.x,local.z) ?? (onBasketballCourt(local) && Math.abs(local.y-basketballCourt.y)<3 ? basketballCourt.name : atBeachClub(local) ? 'Harbor Key Beach Club' : onBeach(local.x,local.z) ? 'Harbor Key Beach' : local.z<harbor.south ? 'Harbor Key' : local.z<coast.north ? 'North Causeway' : local.x>24 || local.z < -48 ? 'Biscayne Bayfront' : 'Brickell Avenue')) : Math.hypot(local.x - MAP.lookout.x, local.z - MAP.lookout.z) < 6 ? 'The Lookout'
         : Math.abs(local.z) < 5.2 ? (Math.abs(local.x) < 2.5 ? 'Timber Bridge' : 'Cedar Creek')
         : churchLot(local.x,local.z) ? 'North Meadow Church' : local.z< -68 ? 'Granite Ridge' : local.z< -37 ? 'North Meadow' : local.z < -5 ? 'Summit Trail' : Math.hypot(local.x,local.z - 15) < 6 ? 'Trailhead' : 'Pine Loop';
+      if(zombies)updateBuildButton();
       if(racing)sprintHud(byId('marina-card'),vitals.race,drivenRoad(world,id),local,sprintBoard,touch.active);
       updateEquipment(local);
       if(zombies)survivalShop.update(world.survival,vitals.dead,scorePlayers);

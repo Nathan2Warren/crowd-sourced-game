@@ -106,6 +106,7 @@ import { tracePulse } from './expedition.js';
 import {createCheetahView} from './cheetah-view.js';
 import { createRoverView } from './rover-view.js';
 import { createSupplyView } from './supply-view.js';
+import { createBarricadeView } from './survival-barricade-view.js';
 import { conifers, granite, floorMaterial, alpineGlass, fieldPaint } from './landscape.js';
 import { aircraftBody } from './aircraft-body.js';
 import { cityStreets } from './brickell-scene.js';
@@ -1376,6 +1377,7 @@ export function createScene(canvas) {
   if(churchPanes)updateChurch=churchPanes.bind(featureMesh);
   let updateCases;
   let updateSupplyView;
+  let updateBarricades;
   const shadowMap=contactShadowMap();
   const roverLabel=objectHealthLabel(scene,'HUMVEE');
   const extraRoverLabels=CITY?['rover2','rover3'].map(()=>objectHealthLabel(scene,'HUMVEE')):[];
@@ -1591,6 +1593,10 @@ export function createScene(canvas) {
     else {updateSupplyView??=createSupplyView(scene);updateSupplyView(world);}
     updateHydrants(world.doors?.hydrants,dt);
     updateInteriors(local,world.doors,dt,remotes);
+    if(world.survival?.barricades?.length || updateBarricades){
+      updateBarricades??=createBarricadeView(scene,Batch,cube,material);
+      updateBarricades(world.survival?.barricades ?? []);
+    }
     const bankVisual=CITY?bankPresentation(world.bank,world.simTick??0,reducedMotion?.matches):null;
     updateDoors?.(world.doors,dt,local,remotes,world.simTick,bankVisual);
     updateRuralGlass?.(world.doors?.brokenPanes);

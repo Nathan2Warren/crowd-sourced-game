@@ -262,3 +262,20 @@ players, `wireBytes` measures the compressed snapshot payload per client,
 excluding WebSocket framing and diagnostics. Check `dropped` and `skipped` on the
 observing client. This test measures server work and traffic. Use Chrome to
 measure rendering and check for reconnects.
+
+For the browser impact test, start a fresh local game server and use the
+Playwright setup described above. Run these commands in separate terminals.
+
+```sh
+HOST=127.0.0.1 PORT=4188 npm start
+```
+
+```sh
+mkdir -p output/lag
+LAG_IMPACT_PLAYERS=11 LAG_OUTPUT=output/lag/impacts.json node scripts/lag-browser.mjs
+```
+
+One Chrome client stays near 11 simulated players for 12 seconds after warmup.
+The test activates sound, reports snapshot processing time and exits with a
+failure if a player disconnects. Check the FPS and disconnect count together.
+A reconnect can interrupt rendering without appearing in the frame delta percentiles.

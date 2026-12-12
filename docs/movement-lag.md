@@ -132,6 +132,24 @@ transport's queued byte count. Counts/rates can be derived from the ring; no
 per-frame console logs are emitted. Server `rounds` includes hidden bullets;
 browser `bullets` counts visible replicated tracers.
 
+## Shared snapshot compression
+
+Brickell browsers with both WebSocket compression and `DecompressionStream`
+advertise `shared-deflate`. When three or more ready recipients support binary
+snapshots, the server compresses each complete city snapshot once and shares
+that buffer. Otherwise those browsers receive text. Clients without WebSocket
+compression can still request `deflate` for every snapshot, and legacy clients
+continue receiving text. All messages pass through one ordered client queue as
+players join and leave. The frame format can change during a session, so a drop
+in diagnostic receive bytes may just indicate compressed binary delivery.
+
+Run `node scripts/snapshot-bench.mjs` to compare native WebSocket compression
+with browser opt-in on isolated local Brickell servers. It samples 90 publish
+intervals after a 45-interval warm-up for each group of idle players.
+`medianCpuMs` includes worker threads. Sharing can increase synchronous
+`medianPublishMs` and browser decode time while reducing total server CPU.
+The two-player case uses native compression in both runs as a noise check.
+
 ## Repeatable local reproduction
 
 Install the game's existing dependencies with `npm ci`. Use Node 24. The fixture

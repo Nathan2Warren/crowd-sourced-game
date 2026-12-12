@@ -1,5 +1,5 @@
 import {inClub} from './club-lucero.js';
-import {jetPassage} from './water-monitor.js';
+import {jetContact} from './water-monitor.js';
 import {roadway} from './brickell-map.js';
 import {hydrants,repairTicks} from './hydrants.js';
 import {CITY,MAP,blocked,groundHeight,insideTravelArea,solidTopAt,stepPlayer} from './world.js';
@@ -70,9 +70,8 @@ function drench(world,npcs,car,tick){
   for(const n of npcs){
     const s=n.state;
     if(!n.life.hp || n.life.fall || !s.grounded || s.swimming || n.partyEvac)continue;
-    const p=jetPassage(car,car.water,s.x,s.z);
-    if(!p || p.side>.43 || p.height<s.y+.06 || p.height>s.y+1.86 ||
-        world.traffic.some(v=>v.npcDriver===n.id || v.takeover?.npcId===n.id))continue;
+    const p=jetContact(car,s);
+    if(!p || world.traffic.some(v=>v.npcDriver===n.id || v.takeover?.npcId===n.id))continue;
     const distance=(s.x-car.x)**2+(s.z-car.z)**2;
     if(distance<nearest){
       nearest=distance;

@@ -667,7 +667,9 @@ sockets.on('connection', async (ws,request) => {
     for(const kind of jetKinds)if(world[kind]?.pilot===id)leaveJet(world[kind]);
     if(world.yacht?.driver===id){world.yacht.driver=null;world.yacht.throttle=0;}
     if(!players.size)departedScores.clear();
-    else if(player.score.kills || player.score.deaths || world.bullets.some(r=>r.shooter===id) || world.missiles.some(m=>m.shooter===id)){
+    else if(player.score.kills || player.score.deaths || world.bullets.some(r=>r.shooter===id) || world.missiles.some(m=>m.shooter===id) ||
+      world.throwables?.some(s=>s.shooter===id) || world.doors.groundFires?.some(f=>f.shooter===id) ||
+      [...players.values(),...npcs].some(a=>a.life.burn?.source.shooter===id)){
       departedScores.set(player.scoreKey,player.score);
     }
     if (!players.size) {

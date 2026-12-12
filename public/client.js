@@ -92,6 +92,11 @@ const byId = id => document.getElementById(id);
 const damageEdges=shotDamageVignette(byId('damage-edges'));
 const canvas = byId('game');
 const menu = byId('game-menu'), guide = byId('guide');
+const allyNames=byId('ally-names');
+try{allyNames.checked=localStorage.getItem('goy-theft-auto.allyNames')==='on';}catch{}
+allyNames.onchange=()=>{
+  try{localStorage.setItem('goy-theft-auto.allyNames',allyNames.checked?'on':'off');}catch{}
+};
 const lighting=byId('lighting-choice');
 const costume=byId('parade-costume');
 try{costume.checked=localStorage.getItem('goy-theft-auto.paradeCostume')==='on';}catch{}
@@ -1691,6 +1696,7 @@ function frame(time) {
     if(role) Object.assign(local,gunnerFeet(role==='superyacht'?yacht:role==='tank'?tank:boat??(['rover','rover2','rover3'].includes(role)?traffic[role]:isHelicopterKind(role)?shownAircraft[role]:heli),role));
     const view = jetPilot() ? {...camera,yaw:aircraft.yaw,pitch:aircraft.pitch} : isDriving() && !inTank() ? drivingView(atYachtHelm() ? yacht??world.yacht : boat??road, dt, !atYachtHelm() && !boat) : camera;
     view.spearSight=spearReady(local);view.marinaSprint=racing;view.touch=touch.active;view.basketball=playingHoops();
+    view.showAllyNames=allyNames.checked;
     const patrolCars=world.patrolCars?.map(c=>({...c,...traffic.patrolCars?.find(v=>v.id===c.id),npcDriver:c.npcDriver,wrecked:c.wrecked,hp:c.hp}));
     const roadTraffic=patrolCars?.length?[...cars,...patrolCars]:cars;
     audio.patrolSiren(local,view.yaw,roadTraffic,dt);

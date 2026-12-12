@@ -13,6 +13,7 @@ import {marketStockView} from './market-stock-view.js';
 import {airborneCapsules} from './molotov-view.js';
 import {poseVolleyball,volleyballActors,volleyballLooks,volleyballView} from './volleyball-view.js';
 import {volleyballMember} from './volleyball-court.js';
+import {allyName} from './ally-names.js';
 import {carriedEquipment,scopedEyepiece,emberNozzle,emberPilot} from './carried-equipment.js';
 import {arcadeMeleeEquipment,arcadeSwordContacts} from './arcade-melee-view.js';
 import {isArcadeMelee} from './arcade-melee-feedback.js';
@@ -973,19 +974,25 @@ function characterLabel(root, name) {
     update(state) {
       const hp = state.hp ?? 100, max = state.maxHp || 100;
       const status = state.dead ? 'DOWN' : state.protected ? 'SHIELD' : String(hp);
-      const key = status + '/' + hp + '/' + max;
+      const key = status + '/' + hp + '/' + max + '/' + (this.allyName ?? '');
       sprite.position.y = state.dead ? .95 : 2.26-stanceDrop(state);
       if (key === previous) return;
       previous = key;
-      ctx.clearRect(0, 0, 256, 60);
-      ctx.fillStyle = '#16221eeb'; ctx.fillRect(0, 0, 256, 60);
-      ctx.fillStyle = '#fff9df'; ctx.font = 'bold 23px sans-serif'; ctx.textAlign = 'left';
-      ctx.fillText(name, 8, 29, 143);
+      // Fit long usernames without covering health or allocating a second sprite.
+      ctx.font = 'bold 23px sans-serif';
+      const width = this.allyName ? Math.max(220, Math.ceil(ctx.measureText(this.allyName).width) + 113) : 256;
+      const scale = this.allyName ? .0007 : .0004;
+      sprite.scale.set(width * scale, 60 * scale, 1);
+      ctx.setTransform(256 / width, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, width, 60);
+      ctx.fillStyle = '#16221eeb'; ctx.fillRect(0, 0, width, 60);
+      ctx.fillStyle = this.allyName ? '#8ef2da' : '#fff9df'; ctx.textAlign = 'left';
+      ctx.fillText(this.allyName ?? name, 8, 29, width - 113);
       ctx.fillStyle = state.protected ? '#a4e6f1' : '#ffe4a2';
-      ctx.textAlign = 'right'; ctx.fillText(status, 248, 29);
-      ctx.fillStyle = '#52605a'; ctx.fillRect(8, 39, 240, 13);
+      ctx.textAlign = 'right'; ctx.fillText(status, width - 8, 29);
+      ctx.fillStyle = '#52605a'; ctx.fillRect(8, 39, width - 16, 13);
       ctx.fillStyle = state.protected ? '#75d9e5' : hp <= 30 ? '#ff8a65' : '#9de3a0';
-      ctx.fillRect(8, 39, 240 * Math.max(0, Math.min(1, hp / max)), 13);
+      ctx.fillRect(8, 39, (width - 16) * Math.max(0, Math.min(1, hp / max)), 13);
       texture.needsUpdate = true;
     },
     dispose() { texture.dispose(); sprite.material.dispose(); },
@@ -1661,6 +1668,7 @@ export function createScene(canvas) {
     const attackTick=world.frameTick??world.simTick;
     const remoteAttackTick=world.meleeRemoteTick??attackTick;
     const players=[local,...remotes];
+    const allyCourt=view.showAllyNames && volleyballMember(world.volleyball,local.id);
     updateFishing?.(players,local,attackTick);
     const blastDeath=local.dead && local.deathKind==='blast';
     const localDefeat=local.dead && !blastDeath && world.sharkDefeats?.find(e=>e.playerId===local.id);
@@ -1733,6 +1741,9 @@ export function createScene(canvas) {
       if(heliCrew)a.shadow.visible=false;
       if(!a.root.visible && a.ripples) for(const ring of a.ripples.rings) ring.visible=false;
       if(state.id===world.tank?.driver || seated || entering || station || heliCrew || pilotJetKind(world,state.id)) a.label.sprite.visible=false;
+      if(typeof state.id==='number'){
+        a.label.allyName=view.showAllyNames && a.label.sprite.visible ? allyName(local,state,allyCourt) : null;
+      }
       const skipper=world.yacht?.driver===state.id;
       if(typeof state.id==='number' && state.paradeCostume && !a.parade)a.parade=fitParadeBreeches(a.body,Batch);
       if(state.scuba && !a.scubaDiver && !a.scubaTank){

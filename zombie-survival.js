@@ -1,6 +1,7 @@
 import {blocked, groundHeight, insideTravelArea, stepPlayer, waterSurfaceAt} from './public/world.js';
 import {damageActor, newLife} from './public/rivals.js';
 import {advanceFall, startFall} from './public/falls.js';
+import {startFund} from './survival-scrap.js';
 
 export function squadSpawn(id) {
   const x = -20 + ((id-1)%4), z = -210 + Math.floor((id-1)/4);
@@ -88,6 +89,7 @@ export function zombieSurvival(records={best:0,bestWave:0}) {
         z.downAt = tick;
         state.kills++;
         state.waveKills++;
+        state.scrap += (z.brute ? 50 : 10) + (z.creditBonus ?? 0);
         state.combo = tick<=comboUntil ? state.combo+1 : 1;
         comboUntil = tick+comboTicks;
         const base = (z.brute?1000:100)*state.wave;
@@ -108,6 +110,7 @@ export function zombieSurvival(records={best:0,bestWave:0}) {
       const flawless = [...players.values()].every(p=>p.life.hp>0);
       const bonus = 250*state.wave*(flawless?2:1);
       state.score += bonus;
+      state.scrap += flawless ? 60 : 40;
       state.bonus = {wave:state.wave, points:bonus, flawless};
       for (const player of players.values()) {
         if (!player.life.hp) {
@@ -198,6 +201,7 @@ export function zombieSurvival(records={best:0,bestWave:0}) {
   }
   return {state, advance, join:restore, start(players,tick) {
     if (state.phase!=='lobby' || !players.size) return false;
+    startFund(state,tick);
     for (const p of players.values()) restore(p,tick);
     Object.assign(state, {wave:0, kills:0, score:0, combo:0, bonus:null, newBest:false});
     nextWave(tick);

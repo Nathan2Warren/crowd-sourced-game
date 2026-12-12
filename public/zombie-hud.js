@@ -2,10 +2,17 @@ const card = document.getElementById('zombie-card');
 const status = document.getElementById('zombie-status');
 const tally = document.getElementById('zombie-tally');
 const start = document.getElementById('zombie-start');
+const tools = document.getElementById('survival-tools');
+const fund = document.getElementById('squad-scrap');
 
 export function survivalHud(run, size) {
   card.hidden = false;
   const lobby = run.phase==='lobby', finished = run.phase==='finished';
+  tools.hidden = lobby || finished;
+  if (!tools.hidden) {
+    const balance = run.scrap.toLocaleString() + ' scrap';
+    if (fund.textContent !== balance) fund.textContent = balance;
+  } else document.getElementById('survival-notice').hidden=true;
   card.classList.toggle('run-finished',finished);
   const title = lobby ? 'Harbor Key · '+size+' in squad' :
     finished ? 'Squad down · Final score '+run.score.toLocaleString()+(run.newBest?' · New best!':'') :

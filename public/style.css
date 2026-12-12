@@ -356,6 +356,13 @@ dd { text-align: right; color: var(--accent); margin: 0; }
 }
 #zombie-card strong {color:#ffaa75; letter-spacing:.045em}
 #zombie-tally {font-size:.85em; color:#e7d3c2}
+#survival-tools:not([hidden]) {display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:7px;font-size:13px}
+#squad-scrap {font-weight:700;color:#ffce86;font-variant-numeric:tabular-nums;margin-right:auto}
+#survival-tools button {font:inherit;color:#ffebcc;cursor:pointer;padding:5px 8px;border:1px solid #a57552;background:#412f28;border-radius:5px}
+#survival-tools button:hover {background:#644434}
+#survival-tools button:disabled {cursor:default;opacity:.55}
+.touch-play #survival-tools button {min-height:40px}
+#survival-notice:not([hidden]) {display:block;margin-top:6px;color:#ffd89e;font-size:13px}
 #zombie-start {margin-top:5px; padding:6px 12px; cursor:pointer}
 
 #zombie-card.run-finished {

@@ -130,6 +130,19 @@ byId('zombie-start').onclick=()=>{
   canvas.focus({preventScroll:true});
 };
 const step = 1 / 30;
+function sendSurvivalOrder(type,details){
+  const run=world?.survival;
+  if(!run || socket?.readyState!==WebSocket.OPEN)return;
+  socket.send(JSON.stringify({type,...details,runId:run.runId,purchases:run.purchases}));
+}
+let survivalNoticeTimer;
+function survivalNotice(message){
+  const output=byId('survival-notice');
+  output.textContent=message;
+  output.hidden=false;
+  clearTimeout(survivalNoticeTimer);
+  survivalNoticeTimer=setTimeout(()=>{output.hidden=true;},2400);
+}
 const camera = { yaw: 0, pitch: -0.15, distance: 5.6 };
 let lastGlass=0;
 let roverView = null, roadImpact=null;
@@ -771,6 +784,7 @@ function connect() {
     }).catch(error => {console.error(error); connection.close();});
   };
   function receive(m,receivedAt) {
+    if(m.type==='survivalNotice'){survivalNotice(m.message);return;}
     if(m.type==='diagnostics'){lagDiagnostics?.event('server',m,receivedAt);return;}
     if(m.type==='diagnosticPong'){lagDiagnostics?.event('rtt',{ms:receivedAt-m.at,serverNow:m.serverNow,tick:m.tick,run:m.run,processMs:performance.now()-receivedAt},receivedAt);return;}
     if(m.type==='wallet'){

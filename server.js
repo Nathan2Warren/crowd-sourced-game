@@ -54,6 +54,7 @@ import {leaveTank,stepTank} from './public/tank.js';
 import {stepJet,leaveJet} from './public/jet.js';
 import {lockStatus} from './public/handheld-launcher.js';
 import {zombieSurvival} from './zombie-survival.js';
+import {spendScrap} from './survival-scrap.js';
 import {zombieMode} from './public/zombie-arena.js';
 import {assignTeam,createMatch,propertyTeam,teamSpawn} from './island-match.js';
 import {frozenPhase,maxTeam,modes} from './public/island-rules.js';
@@ -374,6 +375,13 @@ function publish() {
     lagTelemetry.publish(now,now-started,Buffer.byteLength(message),ticks);
     lagTelemetry.clearWindow();
   }
+}
+
+function survivalOrder(player, input, quote) {
+  if(ticks < (player.nextOrderTick ?? 0))return;
+  player.nextOrderTick=ticks+5;
+  const message=spendScrap(survival.state,player,input,quote);
+  player.ws.send(JSON.stringify({type:'survivalNotice',message}));
 }
 
 function acceptInput(player, data, binary) {

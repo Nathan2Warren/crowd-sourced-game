@@ -2,6 +2,7 @@ import {blocked, groundHeight, insideTravelArea, stepPlayer, waterSurfaceAt} fro
 import {damageActor, newLife} from './public/rivals.js';
 import {advanceFall, startFall} from './public/falls.js';
 import {startFund} from './survival-scrap.js';
+import {attackBarrier} from './survival-barricades.js';
 
 export function squadSpawn(id) {
   const x = -20 + ((id-1)%4), z = -210 + Math.floor((id-1)/4);
@@ -153,6 +154,7 @@ export function zombieSurvival(records={best:0,bestWave:0}) {
         if (d<range) {range=d; target=player;}
       }
       if (!target) break;
+      if (attackBarrier(z,target,tick,world)) continue;
       const dx=target.state.x-z.state.x, dz=target.state.z-z.state.z;
       z.yaw = Math.atan2(dx,-dz);
       const headingAshore=z.state.swimming && !target.state.swimming && range>.04;

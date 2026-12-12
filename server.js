@@ -56,6 +56,7 @@ import {lockStatus} from './public/handheld-launcher.js';
 import {zombieSurvival} from './zombie-survival.js';
 import {spendScrap} from './survival-scrap.js';
 import {zombieMode} from './public/zombie-arena.js';
+import {barricadeOffer,installBarricades} from './survival-barricades.js';
 import {assignTeam,createMatch,propertyTeam,teamSpawn} from './island-match.js';
 import {frozenPhase,maxTeam,modes} from './public/island-rules.js';
 import {bridges} from './public/brickell-map.js';
@@ -182,6 +183,7 @@ function freshWorld(){
   if(zombies){
     survival=zombieSurvival(survivalRecords);
     w.survival=survival.state;
+    installBarricades(w);
   }else if(mode){
     match=createMatch(mode);
     w.match=match.state;
@@ -418,6 +420,10 @@ function acceptInput(player, data, binary) {
       (Number.isInteger(input.door) || Number.isInteger(input.floor))){
       const {seq,door,open,building,floor}=input;
       requestInterior(world,players,player,{seq,door,open,building,floor},ticks);
+    }
+    if(input?.type==='buildBarricade'){
+      survivalOrder(player,input,()=>canPlayVolleyball(world,player) && !player.state.ride && !player.state.dive &&
+        !player.state.liftTravel && !player.state.onYacht ? barricadeOffer(world,player,npcs,input.repairId) : 'Stand on dry ground to build.');
     }
     return;
   }

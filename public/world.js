@@ -345,6 +345,9 @@ export function spawn(index = 0) {
 const PLAYER_RADIUS = 0.32;
 const GRAVITY = 19;
 const JUMP_SPEED = 7.1;
+const JUMP_PUSH = 3.5; // m/s available for a directional jump from rest
+const AIR_SPEED = 1.4; // m/s along a new direction, independent of sprint
+const AIR_ACCELERATION = 4; // m/s²
 const OLLIE_SPEED = 5.4;
 
 const obstacles = [...MAP.rocks, ...MAP.trees, ...BREAKABLES].map(prop => ({
@@ -439,7 +442,8 @@ export function stepPlayer(state, input, dt, hp, world, options={}) {
   const speed=state.swimming?(flippers?4.35:3.05):drySpeed+(Math.min(3.05,drySpeed)-drySpeed)*wade;
   const ix = Number.isFinite(input.x) ? input.x : 0;
   const iz = Number.isFinite(input.z) ? input.z : 0;
-  const scale = speed / Math.max(1, Math.hypot(ix, iz));
+  const magnitude = Math.hypot(ix, iz);
+  const scale = speed / Math.max(1, magnitude);
   let vx=ix*scale, vz=iz*scale;
   let ride;
   const boardAir=state.ride?.kind==='board' && (!state.grounded || input.jump);
@@ -460,6 +464,29 @@ export function stepPlayer(state, input, dt, hp, world, options={}) {
       const heading=rideTravelYaw(boardAir?state.ride:ride);
       vx=Math.sin(heading)*ride.speed;vz=-Math.cos(heading)*ride.speed;
     }
+  }else if(!parachute && !state.swimming && (!state.grounded || input.jump)) {
+    // Keep takeoff momentum, including on ticks without input. A standing
+    // jump gets a push from the ground, but running jumps cannot stack it.
+    vx=state.vx??0;vz=state.vz??0;
+    if(magnitude && dt>0){
+      const dx=ix/magnitude,dz=iz/magnitude,strength=Math.min(1,magnitude);
+      const carried=Math.hypot(vx,vz);
+      if(state.grounded){
+        const push=Math.max(0,Math.min(speed,JUMP_PUSH)*strength-carried);
+        vx+=dx*push;vz+=dz*push;
+      }else{
+        // Only accelerate along the requested direction. A strafe can
+        // bend the path without building speed by rotating the input.
+        const along=vx*dx+vz*dz;
+        const add=Math.min(AIR_ACCELERATION*strength*dt,AIR_SPEED*strength-along);
+        if(add>0){
+          vx+=dx*add;vz+=dz*add;
+          const limit=Math.max(carried,AIR_SPEED*strength);
+          const nextSpeed=Math.hypot(vx,vz);
+          if(nextSpeed>limit){vx*=limit/nextSpeed;vz*=limit/nextSpeed;}
+        }
+      }
+    }
   }else if(state.grounded && !parachute) {
     const oldX=state.vx ?? 0, oldZ=state.vz ?? 0;
     const change=Math.hypot(vx-oldX,vz-oldZ);
@@ -478,12 +505,17 @@ export function stepPlayer(state, input, dt, hp, world, options={}) {
   // A submerged swimmer must meet the same shore apron that the sand mesh shows.
   // Surface swimmers and boats keep their existing approach and boarding rules.
   const sandBlocks=(nx,nz)=>CITY && options.swimmerSand!==false && submerged && state.swimming && coastalBedHeight(nx,nz)>y-.10;
+  // A deck jump starts below the railing. Hold position until the feet clear
+  // it without consuming the launch velocity on the first tick.
+  const risingFromDeck=state.onYacht && !grounded && vy>0;
   if (vx) {
-    if (yachtWalkBlocked(world?.yacht,x+vx*dt,y,z,height) || blocked(x+vx*dt,y,z,hp,doors,height) || sandBlocks(x+vx*dt,z)) vx=0;
+    if (yachtWalkBlocked(world?.yacht,x+vx*dt,y,z,height)) {if(!risingFromDeck)vx=0;}
+    else if (blocked(x+vx*dt,y,z,hp,doors,height) || sandBlocks(x+vx*dt,z)) vx=0;
     else x+=vx*dt;
   }
   if (vz) {
-    if (yachtWalkBlocked(world?.yacht,x,y,z+vz*dt,height) || blocked(x,y,z+vz*dt,hp,doors,height) || sandBlocks(x,z+vz*dt)) vz=0;
+    if (yachtWalkBlocked(world?.yacht,x,y,z+vz*dt,height)) {if(!risingFromDeck)vz=0;}
+    else if (blocked(x,y,z+vz*dt,hp,doors,height) || sandBlocks(x,z+vz*dt)) vz=0;
     else z+=vz*dt;
   }
   // Bailouts inherit the flight area. After landing outside the walking map,

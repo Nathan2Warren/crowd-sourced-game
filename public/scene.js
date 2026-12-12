@@ -1258,7 +1258,26 @@ function cameraDistance(target,vector,wanted,hp,margin=0,doors,indoors=false,yac
 
 import {createSprintGate} from './marina-sprint-view.js';
 import {qualityTiers,storedGraphicsChoice,detectTier,resolveTier,gpuName,filmicExposure} from './graphics-quality.js';
+
+// Request the visible surfaces ahead of the large model downloads. Match
+// TextureLoader's CORS mode so it reuses the images the browser preloads.
+export function preloadSceneTextures(city){
+  const textures=city
+    ? ['biscayne-sky','avenue-asphalt','brickell-asphalt','avenue-concrete','brickell-pavers',
+       'avenue-limestone','brickell-sky','brickell-facades','avenue-reflection-probes','brickell-apartment-rooms',
+       'brickell-water','palm-bark','brickell-lawn']
+    : ['outpost-sky','trail-gravel','forest-duff','outpost-ledge','outpost-riverbed','valley-horizon',
+       'granite','sawn-timber','depot-masonry','depot-equipment','conifer-atlas','meadow-plants'];
+  for(const name of ['ranger-field-fabrics',...textures]){
+    const link=document.createElement('link');
+    link.rel='preload';link.as='image';link.crossOrigin='anonymous';link.fetchPriority='high';
+    link.href='./'+name+'.webp';
+    document.head.append(link);
+  }
+}
+
 export function createScene(canvas) {
+  preloadSceneTextures(CITY);
   preloadPlayerScan();
   preloadNathan();
   const profileFrames=new URLSearchParams(location.search).get('perf')==='1';

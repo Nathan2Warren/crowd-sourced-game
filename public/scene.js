@@ -1,3 +1,4 @@
+import {boundScenery} from './scenery-bounds.js';
 import {sidearmCar,carPistolGrip,carSource} from './car-sidearm.js';
 import {pierFishingView} from './pier-fishing-view.js';
 import {reefChannelView} from './reef-channel-view.js';
@@ -1337,11 +1338,13 @@ export function createScene(canvas) {
   const updateHydrants=streetHydrants(scene,Batch);
   const features=new Batch();
   const updateCasino=CITY?casinoView(scene,Batch):null;
-  const updateResortExterior=CITY?resortExterior(scene,Batch,panorama):null;
+  const scenery=[];
+  const updateResortExterior=CITY?resortExterior(scene,Batch,panorama,scenery):null;
   const updateBasketball=CITY?addBasketballCourt(scene,Batch):null;
   let updateCreek,updateRuralGlass, stacks, updateDoors,churchPanes,updateChurch;
   if(CITY) {
-    updateDoors=cityStreets(scene,renderer,Batch,panorama);
+    updateDoors=cityStreets(scene,renderer,Batch,panorama,scenery);
+    boundScenery(scene,scenery);
     addEisenhowerCarrier(scene,MAP.waterY);
     stacks=buildStacks(scene,renderer,Batch);
   } else {

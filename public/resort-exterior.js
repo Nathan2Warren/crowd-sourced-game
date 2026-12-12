@@ -62,7 +62,7 @@ function buildStageInstruments(body,trim,cube,drum,bulb){
   for(const z of [45.97,46.00,46.03])trim.beam(gold,[x+.20,y+.53,z],[x+.10,y+1.91,z-.04],.009);
   shell.dispose();lid.dispose();
 }
-export function resortExterior(scene,Batch,panorama){
+export function resortExterior(scene,Batch,panorama,scenery=[]){
   const group=new THREE.Group();group.name='Palma de Sal';scene.add(group);
   const cube=new THREE.BoxGeometry(),disc=new THREE.CylinderGeometry(.5,.5,1,20),ball=new THREE.SphereGeometry(.5,12,9);
   const stone=new Batch(),metal=new Batch(),glow=new Batch(),glazing=new Batch();
@@ -465,7 +465,7 @@ export function resortExterior(scene,Batch,panorama){
   });
   const poolSheet=new THREE.Mesh(new THREE.PlaneGeometry(pool.w,pool.d).rotateX(-Math.PI/2),poolMat);
   poolSheet.position.set(pool.x,96.30,pool.z);group.add(poolSheet);
-  stone.mesh(group,shellMat);metal.mesh(group,metalMat);glow.mesh(group,litMat,false);
+  scenery.push(stone.mesh(group,shellMat),metal.mesh(group,metalMat),glow.mesh(group,litMat,false));
   const updateGlass=panes.bind(glazing.mesh(group,windowMat,false));
 
   cube.dispose();disc.dispose();ball.dispose();

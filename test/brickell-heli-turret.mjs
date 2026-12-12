@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 process.env.GOY_THEFT_AUTO_MAP='brickell';
 const {newExpedition,fireTurret,advanceRounds}=await import('../public/expedition.js');
+const {firearmSpecs}=await import('../public/rounds.js');
 
 const world=newExpedition(),heli=world.heli;
 const gunner={id:1,state:{x:0,y:160,z:0},life:{hp:100}};
@@ -17,8 +18,9 @@ for(let tick=0;tick<300;tick++){
   if((tick+1)%30===0)assert.equal(heli.chainRounds,(tick+1)*5/3);
 }
 assert.equal(world.shots.filter(s=>s.weapon==='muzzle').length,100);
-assert(peakRounds>=64 && peakRounds<=66,'faster rounds leave the world sooner without losing the gun cadence');
-assert(peakTracers<=26);
+const inFlight=50*firearmSpecs.turret.range/firearmSpecs.turret.speed;
+assert(peakRounds>=Math.floor(inFlight) && peakRounds<=Math.ceil(inFlight),'in-flight count follows flight time at 50 rounds per second');
+assert.equal(peakTracers,Math.ceil(inFlight/5));
 fireTurret(world,'heli',gunner,9000);
 assert.equal(heli.chainRounds,502,'resume only schedules the current tick');
 heli.wrecked=true;

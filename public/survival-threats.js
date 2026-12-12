@@ -24,6 +24,7 @@ function fillGuide(container) {
     ['Specialists', ['reeler','vault','bloom','seep','hitch','ram','sleeper','drifter']],
     ['Brute and uncommon', ['brute','cinder','rattle','mire','muffler','guard','courier','collector']],
   ];
+  const headTops = [[15,12,12,13,20,16,13,14], [137,151,146,151,151,150,148,151]];
   for (const [row, [title, strains]] of groups.entries()) {
     const section = document.createElement('section');
     const heading = document.createElement('h3');
@@ -32,7 +33,7 @@ function fillGuide(container) {
     for (const [col, strain] of strains.entries()) {
       const entry = document.createElement('p');
       const portrait = document.createElement('i');
-      portrait.style.backgroundPosition = (-54 * col) + 'px ' + (-9 - 129 * row) + 'px';
+      portrait.style.backgroundPosition = (-5 - 58 * col) + 'px -' + headTops[row][col] + 'px';
       portrait.setAttribute('aria-hidden','true');
       const name = document.createElement('b');
       name.textContent = infectedTypes[strain].name;
@@ -43,7 +44,7 @@ function fillGuide(container) {
   }
 }
 
-export function setupThreats(pause, canvas) {
+export function setupThreats(pause, resume) {
   const alert = document.getElementById('infected-alert');
   const open = document.getElementById('infected-guide-open');
   const guide = document.getElementById('infected-guide');
@@ -53,7 +54,7 @@ export function setupThreats(pause, canvas) {
     guide.showModal();
     guide.scrollTop = 0;
   };
-  guide.addEventListener('close', () => canvas.focus({preventScroll:true}));
+  guide.addEventListener('close', () => {if (!guide.open) resume();});
   function clear() {
     alert.hidden = open.hidden = true;
     if (guide.open) guide.close();

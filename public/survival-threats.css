@@ -12,7 +12,7 @@
 #infected-guide section {display:grid;column-gap:20px;grid-template-columns:repeat(2,minmax(0,1fr))}
 #infected-guide h3 {grid-column:1/-1;font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:#8fdfbd;margin:18px 0 7px}
 #infected-guide p {display:grid;gap:2px 12px;grid-template-columns:54px 1fr;grid-template-rows:auto 1fr;font-size:13px;color:#e1e5d9;line-height:1.35;border-top:1px solid #d6eace21;padding:9px 0;margin:0}
-#infected-guide i {grid-row:1/3;background:url(./infected-lineup.png) no-repeat;background-size:432px 258px;height:70px;border-radius:5px}
+#infected-guide i {grid-row:1/3;background:url(./infected-lineup.png) no-repeat;background-size:475px auto;height:70px;border-radius:5px}
 #infected-guide b {color:#ffd08d}
 #infected-alert:not([hidden]) {position:fixed;inset:0;pointer-events:none;z-index:6;display:flex;justify-content:center;align-items:flex-start}
 #infected-alert span {margin-top:27dvh;background:#291918e8;color:#fff5d7;padding:6px 12px;font-weight:700;font-size:14px;border:1px solid #f78653;border-radius:5px}
